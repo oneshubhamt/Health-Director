@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--
+HEALTH DIRECTOR LEDGER (formerly Plate Log). Update whenever a feature is added (newest last).
+WHAT: single-file, local-first fitness and health tracker. Vanilla JS, Chart.js from cdnjs, data in localStorage key platelog.v1. Mobile-first, light/dark.
+STATE S: {ex:{name:{g:muscleGroup,logs:[{d:'YYYY-MM-DD',w:kg,r:reps,wu:1 for warm-up,rpe,note}]}}, plan:{0-6:{t:title,x:[exerciseNames]}}, body:[{d,bw(kg),waist,chest,arm}], unit:'kg'|'lb', rest:seconds, theme, sex:'m'|'f', name:string, ws:workout session}. Weights are always stored in kg; U() and K() convert for display and input. render() redraws every tab.
+TABS (4): #p-today (also shows the weekly plan, #p-train, below it), #p-lifts, #p-body, #p-more.
+FEATURES: Today (muscle map from weekly volume, stepper set logging, quick text and voice log, workout timer bar, finish summary) | Train (weekly plan built by muscle) | Lifts (per-exercise cards, weight/volume/est-1RM charts, next-target hint, PR toast) | Body (measurement charts, Strength standards) | More (insights, 12-week heatmap, units, theme, rest timer, plate calculator in the log sheet, copy/paste backup).
+KNOWN DEBT: manual backup only; exercises matched by exact name.
+CHANGELOG
+- Base app: everything above except Strength standards.
+- 2026-12-01 Strength standards (#std, renderStd, Body tab). Source: Strength Level body-weight tables for bench, squat, deadlift, shoulder press, by sex, interpolated on body weight. Percentiles mean share of lifters (5/20/50/80/95 at Beginner to Elite), not the general public. Reps are not ranked separately: working sets up to 12 reps become an est. 1RM (Epley), warm-ups excluded. Needs exact names Bench Press, Squat, Deadlift, Overhead Press and a saved body weight.
+- 2026-12-01 Cleanup: removed unused code (old plan, lifts and search renderers, old muscle-figure sets, LIB_OLD, mapFigV3). No behaviour change.
+- 2026-12-01 Welcome splash (#wel): shows Welcome, then the user's name, then reveals the home screen. Name is asked once on first launch and stored as S.name; editable in More, Settings. Tap skips once a name exists. Respects reduced motion.
+- 2026-12-01 Welcome quote: random short quote and author under the name on the splash (QT array, about 11 attributed quotes; shown about 4 s).
+- 2026-12-01 Layout: nav 5 to 4 tabs (Plan now sits under Today), day picker is a scrolling strip, 24px section spacing, no text under 13px, Lifts cards collapsed by default (tap header to expand, state in openC).
+- 2026-12-01 Repeat last set button on Today (copies today's last working set). Session history: tap a coloured heatmap day in More to see that day's sets (openDay).
+- 2026-12-01 Standards extras (stdExtra): Total and DOTS (needs Squat, Bench Press, Deadlift logged; DOTS polynomial coefficients by sex) and Pull-up standard (Strength Level community-wide added-weight thresholds, not body-weight adjusted; exercise name must be Pull-up; logged weight is read as added weight).
+- 2026-12-01 Renamed from Plate Log to Health Director (`index.html`, `<title>`, `<h1>`), keeping `localStorage` key `platelog.v1`.
+- NOT DONE yet: rest timer inside the workout bar, swipe or long-press delete on plan rows, mini trend on collapsed lift cards, 7-day average body weight for standards.
+-->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Health Director</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<!-- HD:CSS -->
+</head>
+<body>
+<svg width='0' height='0' style='position:absolute' aria-hidden='true' focusable='false'><defs><filter id='bv' color-interpolation-filters='sRGB'><feGaussianBlur in='SourceAlpha' stdDeviation='1.1' result='b'/><feDiffuseLighting in='b' surfaceScale='3.5' diffuseConstant='1.25' lighting-color='#fff' result='d'><feDistantLight azimuth='235' elevation='58'/></feDiffuseLighting><feComposite in='SourceGraphic' in2='d' operator='arithmetic' k1='1' k2='0' k3='0' k4='0' result='m'/><feSpecularLighting in='b' surfaceScale='3.5' specularConstant='.6' specularExponent='20' lighting-color='#fff' result='s'><feDistantLight azimuth='235' elevation='58'/></feSpecularLighting><feComposite in='s' in2='SourceAlpha' operator='in' result='s2'/><feComposite in='m' in2='s2' operator='arithmetic' k1='0' k2='1' k3='.7' k4='0'/></filter></defs></svg>
+<main>
+  <header class="hd"><div><h1>Health Director</h1><p class="sub" id="dt"></p></div><div class="hr"><div class="fl" id="fl" hidden></div><button class="th" id="th" aria-label="Toggle dark mode"></button></div></header>
+  <section id="p-today" class="pane"></section>
+  <section id="p-train" class="pane" hidden><div class="panel" id="plan"></div></section>
+  <section id="p-lifts" class="pane" hidden>
+    <div class="srch"><input id="lq" placeholder="Search your lifts" aria-label="Search your lifts"></div>
+    <div id="grid"></div>
+  </section>
+  <section id="p-body" class="pane" hidden><div class="panel" id="body"></div><div class="panel" id="std"></div></section>
+  <section id="p-more" class="pane" hidden></section>
+</main>
+
+<div class="wbar" id="wbar" hidden></div>
+<nav class="nav" id="nav" aria-label="Sections">
+  <button data-t="today" aria-selected="true"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M13 2L4 14h7l-1 8 9-12h-7z'/></svg><span>Today</span></button><button data-t="lifts" aria-selected="false"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11'/></svg><span>Lifts</span></button><button data-t="body" aria-selected="false"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='5' r='2.5'/><path d='M12 8v7M7 11l5-3 5 3M9 21l3-6 3 6'/></svg><span>Body</span></button><button data-t="more" aria-selected="false"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='5' cy='12' r='1.5'/><circle cx='12' cy='12' r='1.5'/><circle cx='19' cy='12' r='1.5'/></svg><span>More</span></button>
+</nav>
+<button class="btn fab" id="fab">+ Log a set</button>
+<div class="rest" id="rest" role="timer"><b id="rt"></b><button data-r="-15">−15</button><button data-r="15">+15</button><button data-r="0">Skip</button></div>
+
+<div class="veil" id="veil">
+  <form class="sheet" id="form" autocomplete="off" onsubmit="return false">
+    <h3>Log a set</h3>
+    <div id="sf"></div>
+    <label for="fn">Exercise (search the library or type your own)</label>
+    <div class="sw"><input id="fn" class="sx" placeholder="Search exercises" required></div>
+    <div id="gwrap"><label for="fg">Muscle group</label><select id="fg"></select></div>
+    <div class="row">
+      <div><label for="fw" id="lw">Weight</label><input id="fw" type="number" inputmode="decimal" step="0.25" min="0" placeholder="60"></div>
+      <div><label for="fr">Reps</label><input id="fr" type="number" inputmode="numeric" min="1" placeholder="8"></div>
+      <div><label for="frpe">Effort (RPE)</label><select id="frpe"><option value="">Skip</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div>
+      <div><label for="ft">Set type</label><select id="ft"><option value="k">Working set</option><option value="w">Warm-up</option></select></div>
+    </div>
+    <div class="hint" id="pl"></div>
+    <label for="fnote">Note</label><input id="fnote" placeholder="Felt strong, grip slipped, new belt...">
+    <label for="fd">Date</label><input id="fd" type="date">
+    <div class="acts"><button type="button" class="btn ghost" id="done">Done</button><button type="button" class="btn" id="add">Add set</button></div>
+  </form>
+</div>
+<div class="veil" id="mveil"><div class="sheet" id="ms"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="wel" id="wel" aria-live="polite"><p class="w1">Welcome</p><div class="w2b" id="wb"><p class="w2" id="wn"></p><p class="wqt" id="wqt"></p><p class="wau" id="wau"></p></div><form class="wq" id="wq" autocomplete="off"><label for="wi">What should I call you?</label><input id="wi" maxlength="24" autocomplete="given-name" placeholder="Your name"><button class="btn" type="submit">Continue</button></form></div>
+
+<!-- HD:JS -->
+</body>
+</html>
