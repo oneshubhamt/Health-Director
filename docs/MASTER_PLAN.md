@@ -34,7 +34,7 @@ The current code (`source/`, `build/`, `tests/`, `index.html` at commit `b0d5269
 8. Your mother first: the Simple presentation
 9. Your friend: the Gym presentation
 10. The day: slots, choices and rhythms
-11. The hero: the day under the real sky
+11. The hero: what's next, drawn beautifully
 12. One line for everything: the reader
 13. Food and nutrients
 14. Exercises, the library and SVG art
@@ -50,6 +50,7 @@ The current code (`source/`, `build/`, `tests/`, `index.html` at commit `b0d5269
 24. What the owner still has to supply
 25. Phases
 26. How the building is run
+27. A separate programme: the Hindu calendar and fasting days
 - Appendix A: what exists today
 - Appendix B: lessons from the illustration planner
 - Appendix C: reference repositories and what to read
@@ -92,7 +93,10 @@ Collected from the conversation, in the owner's terms.
 - **IndexedDB for the main database from the start.** `localStorage` is fine for avoiding a flash at startup, for recovery markers and the like.
 - **Firebase hosting**, like Study Director. **No bloat.**
 - Visually appealing and tasteful, nothing overdone. Streak, flame and confetti carried over as an optional setting.
-- **Learn from Ayana too:** its data management, its parser (the + bar) and its hero, with its animations.
+- **Learn from Ayana too:** its data management, its parser (the + bar), and how it draws and animates SVG. **Not its sky, and not an Ayana app:** Health Director is its own thing, with its own purpose.
+- **A hero is welcome** if it is beautiful and useful: recommending the next step, showing exercise SVGs, or showing an overall diagram.
+- **Fasting days matter:** your mother keeps them, across the Hindu calendar, not only Ekadashi. They become a programme of their own, kept separate for now.
+- **No old devices:** everyone uses a device from 2022 or later.
 
 ## 3. Decisions and open questions
 
@@ -105,7 +109,7 @@ Collected from the conversation, in the owner's terms.
 | 1 Dec 2026 | Your mother's experience is the first priority. Hindi-only for her, never Hindi and English side by side. |
 | 1 Dec 2026 | Your friend keeps **the same layout in the new look**. Streak flame, confetti and the PR banner become an optional **Cheer** setting (section 9). |
 | 1 Dec 2026 | Practice Director's no-streaks rule is relaxed: this app is not for studying. Celebration is allowed when it is tasteful and optional. |
-| 1 Dec 2026 | **Cheer defaults to Lively** (owner). Read as Lively for every presentation; the one open point is whether that includes your mother (question F). |
+| 1 Dec 2026 | **Cheer defaults to Lively for every presentation, your mother's included.** For her, confetti comes only when her whole day is kept, never for a single tap. |
 | 1 Dec 2026 | Nutrient sources: ICMR-NIN 2020 RDA/EAR for targets, IFCT 2017 for Indian foods, USDA FoodData Central for gaps (each licence checked before bundling). |
 | 1 Dec 2026 | **Hosting on Firebase**, as Study Director does, not GitHub Pages. **A Firebase project of its own,** separate from Study Director's address. The owner creates it, keeps the credentials out of the repo, and deploys by hand. |
 | 1 Dec 2026 | The single generated `index.html` is **replaced by a built, installable, offline web app**. |
@@ -114,18 +118,16 @@ Collected from the conversation, in the owner's terms.
 | 1 Dec 2026 | **No Chart.js.** Charts and animation are drawn by our own small SVG kit (section 20). |
 | 1 Dec 2026 | Keep **"Copy backup / Restore"** in the Gym presentation's More screen, as today, until a real backup system exists. |
 | 1 Dec 2026 | **Calendar is copied into this repo at a named commit,** with `PROVENANCE.md`. |
-| 1 Dec 2026 | **Learn from Ayana:** its data design (section 17), its reader (section 12) and its hero (section 11). |
+| 1 Dec 2026 | **Learn from Ayana, without becoming Ayana:** its data design (section 17), its reader (section 12), and how it draws and animates SVG (section 11). Not its sky. |
+| 1 Dec 2026 | **The hero is this app's own:** a beautiful card that recommends the next step, with exercise art or an overall diagram (section 11). |
+| 1 Dec 2026 | **Code may be copied from Ayana** (owner: "you have all authority"), even though this repo is public. Each module is copied only when a work package needs it, and each copy is recorded in `PROVENANCE.md` (file, commit, what was changed). Health Director stays its own app; only pure, general modules are candidates (section 22). |
+| 1 Dec 2026 | **Modern browsers only:** every device in use is from 2022 or later. The browser's built-in `Temporal` dates may be used, as Ayana does (section 23). |
+| 1 Dec 2026 | **Fasting days, across the Hindu calendar,** are wanted. They are a separate programme, kept apart from the main phases for now (section 27). |
 | 1 Dec 2026 | Food and exercise data for your mother comes later, when the owner supplies it. Until then plans are hardwired in the repo. |
 
 ### Recommended and waiting for a yes
 
-| | Question | Recommended |
-|---|---|---|
-| F | Is Cheer Lively for your mother too? Lively means confetti on finishing her day and a gentle streak of days kept. | Lively for her as well, with confetti only for a whole day kept, never for a single tap |
-| G | Ayana is private and this repo is public. Should ideas only be carried over, or may some of its pure modules be copied in, publishing that code? Candidates: astronomy (sun, moon, tithi), the repeat rules, UUID ids, clocks. | Ideas by default. Copy only the astronomy module, with your OK, since it is plain mathematics. |
-| H | Ayana requires the browser's new built-in `Temporal` dates. Health Director must run on your mother's phone and on Safari on iPad. | Do not require `Temporal` until those devices are confirmed to have it. Keep dates behind one module, using `Intl` and small helpers of our own (or a small polyfill), so switching later is one change. |
-| I | Where the sky is (section 11) | A town picked once at setup from a small list, or the time zone's city. No GPS. |
-| J | Fasting days by the lunar calendar (Ekadashi and so on), from Ayana's tithi | An optional repeat rule ("on Ekadashi"), for later |
+None at the moment. The Hindu calendar programme has its own questions for when it starts (section 27).
 
 ### Settled during the design phase
 
@@ -151,6 +153,10 @@ Collected from the conversation, in the owner's terms.
    - DATA.md (principles, kinds, links, values, storage, several devices);
    - PARSER.md (principles, mathematics, engineering);
    - HERO.md (why, composition, the living sky, motion, how it is built), with the prototype's reference pictures.
+6. **The owner's clarification:**
+   - The hero was only an idea, and it does not have to be Ayana's sky. A hero can recommend the next step and show exercise art or an overall diagram. Ayana was pointed to only for how it draws SVG.
+   - F, G and H are settled.
+   - Fasting days are wanted, as their own programme.
 
    This version of the document is the result.
 
@@ -164,7 +170,7 @@ Collected from the conversation, in the owner's terms.
 | **Calendar** | A general-purpose calendar library: repeat rules, week/month/year views, deadlines, planned against actual, and calendar-file export. Its key rule, from its Ayana design: the calendar **never keeps its own copy** of the app's data. It shows the app's plans and sends every change back to the app. |
 | **Ayana**: data | A web of a few kinds in four IndexedDB stores (records, links, events, settings). Links are small optional records with a short fixed list of roles, and **a link is never required**. **Intents** (what you mean to do), told apart by optional facets: when, repeats (a **schedule** or a **quota**), end, reminder. **Moments** (what happened), each kept *from* an intent. Values defined once, with whole-number amounts. One write path, with undo as a new checked action. Ids that sort by time, plus ids derived from meaning. Settings in three tiers. A safety net of local snapshots. |
 | **Ayana**: the reader | One line for anything, read on the device. It shows what it understood before saving, offers a second reading ("or") when two are close, and every save can be undone. One pure, deterministic function, which can say why it read a line as it did. **Grammar, not word lists:** the line's structure decides what kind of thing it is; foods and exercises never do, but are matched against the library by spelling and sound. Tolerant of headline-style notes, slips and dictation. Learns from corrections only if you switch that on. Measured against labelled lines. |
-| **Ayana**: the hero | One living picture at the top: the real sky over the place, now. True before beautiful; asks nothing of anyone; explainable, not random; quiet; vector, never images. Layered, it arrives in beats and comes to rest together. It folds into a slim card as you scroll. Reduced motion shows the true still frame. A simpler sky is a choice in settings. **The sky is alive; everything else is still.** |
+| **Ayana**: how it draws SVG | Not *what* its hero shows (a sky), but *how* it draws. Each piece of a picture is a pure function from a model to SVG, with a small controller at the browser's edge for motion and touch. Vector only; gradients rather than blur. Layers in a fixed order, with anything that moves on its own layer so motion costs nothing extra. Arrival in staggered beats with a shared ending. Small choices seeded, never random. Reduced motion shows the still frame. Words checked for contrast against whatever is behind them. Prototype first, with reference pictures at fixed states. |
 
 ## 6. Principles of the experience
 
@@ -180,8 +186,8 @@ Adapted from Practice Director's principles and Ayana's style, with the owner's 
 8. **Honest numbers.** Every number says what it is counted from ("about 48 g of 55 g · 3 of 4 meals counted"). Nutrient numbers are indicative, with their source.
 9. **Each person sees their own app.** Features appear because of who the person is, not because they found a switch.
 10. **Instant, then true** (Ayana). A tap shows in the same frame and is saved behind it; the screen then settles to what was stored.
-11. **Motion explains, never decorates.** The hero (section 11) and the exercise figures (section 14) are the only things that move untouched, because each shows something true. Everything else moves only to show what changed.
-12. **Beautiful and tasteful.** More warmth and colour than Practice Director: the living sky, illustrations, the muscle map, food icons, gentle motion, optional celebration. Nothing overdone.
+11. **Motion explains, never decorates.** Exercise figures (section 14), in the hero or in the library, are the only things that move untouched, because they show how something is done. Everything else moves only to show what changed.
+12. **Beautiful and tasteful.** More warmth and colour than Practice Director: the hero, illustrations, the muscle map, food icons, gentle motion, optional celebration. Nothing overdone.
 13. **Works offline, everywhere, on phone and laptop.**
 
 ## 7. People, profiles and presentations
@@ -200,8 +206,8 @@ Each profile picks a **presentation**. A presentation is plain data, not code. I
 | Presentation | For | What they see |
 |---|---|---|
 | **Gym** | your friend | **The same layout as today's Health Director, in the new look**: the Today stepper, muscle map, weekly plan, Lifts, Body, More. The body figure leads Today as its hero (section 11). Nothing new appears unless he chooses it. Cheer: Lively (his flame, confetti and PR banner). |
-| **Everything** | you | The day hero, then Today (meal slots, the workout and a nutrient summary), the one-line reader, Food, Training, Body, Plan (calendar), More |
-| **Simple · सरल** | your mother | Hindi, very large text, the day hero, then one scrolling day of big cards. No tab bar, no numbers, no settings in sight. |
+| **Everything** | you | The hero (what's next, and the day at a glance), then Today (meal slots, the workout and a nutrient summary), the one-line reader, Food, Training, Body, Plan (calendar), More |
+| **Simple · सरल** | your mother | Hindi, very large text, the hero showing her next thing, then one scrolling day of big cards. No tab bar, no numbers, no settings in sight. |
 | **Care** | your sister, and you as doctor | The people you plan for, the exercise library, a plan builder, and how the plans went |
 
 Your father picks whichever fits. These are starting points, not locks: a profile stores its preset plus any changes.
@@ -215,8 +221,7 @@ interface Presentation {
   scale: number;                 // text and touch size; Simple is the largest
   skin: SkinId;                  // how the colour roles look
   theme: 'auto' | 'light' | 'dark';
-  hero: 'day' | 'body' | 'none'; // section 11
-  sky: 'living' | 'simple';      // the hero's look
+  hero: 'next' | 'body' | 'week' | 'none'; // section 11
   places: PlaceId[];             // tab bar order; [] means no tab bar (Simple)
   today: SectionId[];            // what Today shows, in order
   numbers: 'none' | 'simple' | 'full';
@@ -236,16 +241,24 @@ interface Presentation {
 - **First run:**
   1. Two big buttons, **हिंदी** and **English**.
   2. "Who is this for?", with the presentations as picture cards.
-- **"Set up for someone else":** you pick Simple, choose her plan, set her town for the sky, add her reminders and hand her the phone.
+- **"Set up for someone else":** you pick Simple, choose her plan, add her reminders and hand her the phone.
 - **The family door:** in the Simple presentation, settings sit behind a small "For family" door at the very bottom (for example, behind a long press), so she can't change things by accident.
 - Anyone can be moved to another presentation, or have one place added, from settings. No feature is buried behind a toggle that the person it serves would need to find.
 
 ## 8. Your mother first: the Simple presentation
 
-Her screen opens with the day hero (section 11): the sky over her town now, with her day's slots as marks across it. Below it, her day is a list of cards in time order. Each card has a picture, a short name and one big button:
+Her screen opens with the hero (section 11): her next thing, big, with one button. Under it, a strip of her day's slots fills as each is kept. Below that, her day is a list of cards in time order. Each card has a picture, a short name and one big button:
 
 ```
-[ the sky now · her day's slots as marks on a bow · "मंगलवार · सुबह 8:10" ]
+मंगलवार, 2 दिसंबर
+
+┌──────────────────────────────┐
+│  अब · सुबह की सैर              │   now · morning walk
+│  [moving figure, walking]     │
+│  15 मिनट                       │
+│  [   ✓ हो गया   ]             │
+│  ☀️ ● 🚶 ○ 🍲 ○ 🍵 ○ 🌙 ○       │   her day: kept ● still to come ○
+└──────────────────────────────┘
 
 ☀️ नाश्ता · 8 बजे
    [picture] मूंग चीला, दही
@@ -270,7 +283,8 @@ Her screen opens with the day hero (section 11): the sky over her town now, with
 - **Sizes:** very large text and buttons. The main button is at least 56–64 px tall, with generous spacing, high contrast and one action per card.
 - **No numbers** unless the family turns them on.
 - **Dates and times** in Hindi through the browser's own formatting (`hi-IN`), for example "मंगलवार, 2 दिसंबर" and "8 बजे". Digits follow her preference (section 3).
-- **Cheer:** Lively by default (question F): a tick pops and a kind word appears on each tap, and confetti only when the whole day is kept.
+- **Cheer:** Lively (decided): a tick pops and a kind word appears on each tap, and confetti only when the whole day is kept.
+- **Fasting days** (section 27, later): "आज एकादशी" (today is Ekadashi) on her screen, and that day's food choices become fasting foods.
 - **Reminders:** a web app can't ring while it is closed. Following Practice Director's approach, the app writes repeating events into her phone's own calendar so the phone rings at 8 for breakfast.
   - An iPhone imports a calendar file with repeating events.
   - On Android, Google Calendar's app does not open calendar files directly, so the app offers an "Add to Google Calendar" link per slot instead, or a file for calendars that import (such as Samsung's). Failing both, phone alarms can be set by hand.
@@ -328,64 +342,53 @@ Her screen opens with the day hero (section 11): the sky over her town now, with
 - **Training is a slot too,** so your friend's Today is still the workout cockpit.
 - **The day runs from 04:00 to 04:00** (as in Practice Director and Study Director), so a late dinner counts on the right day. The time zone is a setting, filled in from the device.
 
-## 11. The hero: the day under the real sky
+## 11. The hero: what's next, drawn beautifully
 
-Ayana's hero is "the heart": the part people love. Health Director's Today gets one living picture too. It follows Ayana's principles (`HERO.md` §1):
+Each person's Today opens with one hero: a beautiful card that **recommends the next step** and shows the day at a glance. It is this app's own. From Ayana it takes only how SVG is drawn and animated, not what is shown.
 
-- **True before beautiful.**
-- **Automatic:** it asks nothing of anyone.
-- **Explainable, not random:** small free choices, like the shape of a cloud, are seeded from the profile and the day, so a day always looks like itself.
-- **Quiet:** never a gimmick.
-- **Vector, never images.**
+### What it shows
 
-### The day hero (Simple and Everything)
-
-- **The sky over her town, now:** its colour from the sun's real height, the sun and moon at their true places, the moon's true phase.
-- **A bow across the sky** from wake-up (left) to bedtime (right). It is the day, not the sun's path; the sun and moon move freely above it.
-  - Each slot is a mark on the bow at its time: a meal mark, a movement mark.
-  - A mark fills when that slot is kept.
-  - A small dot is "now".
-- **Why this suits your mother:** breakfast sits near sunrise and dinner after sunset, so the sky itself tells her where in the day she is, without reading a clock.
-- **Words on the land:** "मंगलवार · सुबह 8:10" and the next slot's name, always on a calm ground, checked for contrast at every hour.
-- **Tapping:**
-  - a mark opens that slot's card;
-  - the sun opens sunrise and sunset ("सूर्योदय 6:42");
-  - the moon opens its phase. With Ayana's tithi (question J), the moon card can also say "आज एकादशी" (today is Ekadashi).
-
-### The body hero (Gym)
-
-The muscle figure he already has, promoted to hero:
-
-- this week's volume glows in the muscle-group colours, with a slow breath;
-- tapping a muscle opens it, as today.
-
-### How it behaves (Ayana's `HERO.md` §12–13 and §16)
-
-- **Arrival in beats:** the sky and land at once; the words and the bow on the first beat; night and clouds on the second. Everything comes to rest together at about 720 ms. Nothing waits on it: taps work from the first frame.
-- **Live:** recomputed once a minute and phased by the clock, so nothing ever jumps. Out of sight, it stops and costs nothing.
-- **Scrolling** folds it into a slim card that keeps its shape: the sky's colour, a small true sun or moon, the day.
-- **Reduced motion:** the true still frame.
-- **Dark mode keeps the truth:** a 9 am sky is bright even in dark mode, slightly softened.
-- **Two looks, as a setting:** *Simple sky* (a gradient by the sun's height, the bow and its marks) and *Living sky* (adds clouds, stars, the land, a city's glow).
-- **Performance:** moving parts sit on layers of their own, so a moving hero costs the same as a still one. Measured, not assumed.
-
-### Where the sky is
-
-No GPS. A town is picked once at setup from a small list, or the time zone's city is used, with the sky's times marked as approximate (question I).
-
-### Astronomy
-
-A pure module: the sun (NOAA formulas), the moon (Meeus), rise and set, the tithi. Ayana's own module is 328 lines with no dependencies; it is ported with the owner's OK or rewritten (question G).
-
-### Building it
-
-Prototype first, as Ayana did: a standalone `prototypes/hero.html`, with reference pictures at fixed instants (sunrise, noon, golden hour, night, a full moon, all slots kept). Then the app's hero follows the prototype.
-
-| Phase | Hero work |
+| Presentation | The hero |
 |---|---|
-| 1 | The body hero |
-| 2 | The Simple sky, for your mother |
-| 7 | The Living sky |
+| **Simple** (your mother) | Her next thing, big: the meal's picture, or the exercise's moving figure with "10 बार" (10 times). One big button. Under it, her day as a strip of slot icons that fill as each is kept. |
+| **Everything** (you) | The next step (the next meal or exercise, with its art and one button), and the day at a glance: the slot strip, nutrient rings so far, and this week's muscles on the body figure. |
+| **Gym** (your friend) | The body figure he already has (this week's volume glowing in the muscle-group colours), with the next exercise of today's workout. It is the same layout as today, restyled. |
+| **Care** | One person's week at a glance: what was kept, any pain reported, and the plan's next change. |
+
+### How "next" is chosen
+
+A pure function of the day's intents, moments and the time:
+
+1. the next slot not yet kept;
+2. otherwise, the next rhythm due;
+3. otherwise, a calm closing state ("nothing more today"), like Practice Director's "Done for today".
+
+It recommends; it never nags. "Not now" moves to the following item. This is Practice Director's "Suggested for now" with one Start button, drawn with art.
+
+### What it learns from how Ayana draws SVG
+
+From Ayana's `HERO.md` §12 and §16, and `src/presentation/hero/`:
+
+- **Pure views:** each piece of the picture is a pure function from a model to SVG. A small controller at the browser's edge handles motion and touch.
+- **Vector only:** gradients rather than blur filters. Many small marks are merged into a few shapes, not hundreds of elements.
+- **Layers in a fixed back-to-front order:** anything that moves sits on a layer of its own, so a moving picture costs the same as a still one. This is measured on a slowed CPU, not assumed.
+- **Motion uses only transform and opacity.** The picture is redrawn only when its inputs change, and nothing else on the page is redrawn.
+- **Arrival in beats:** starts are staggered and the ending is shared (a beat of about 120 ms, coming to rest at about 720 ms). Taps work from the first frame.
+- **Small free choices are seeded** (per profile and day), so a day always looks like itself. Nothing is random.
+- **Reduced motion** shows the still frame.
+- **Words over the picture** are checked for contrast against whatever is behind them.
+- **Accessible:** the drawing has a one-sentence description, and its tappable parts are real buttons.
+- **Folding into a slim card** as the page scrolls, as Ayana's does, is used only if the design phase finds it helps.
+- **Prototype first:** `prototypes/hero.html`, with reference pictures at fixed states (morning with nothing kept, midday half kept, evening all kept, a rest day). The app's hero then follows the prototype.
+
+### When
+
+| Phase | Hero |
+|---|---|
+| 1 | Gym, restyled |
+| 2 | Simple, for your mother |
+| 3 | Everything |
+| 4 | The exercise figure moves once the exercise art exists; before that, a still picture |
 
 ## 12. One line for everything: the reader
 
@@ -565,11 +568,11 @@ Every piece of data is one of five kinds (from Practice Director's data design),
 
 | Kind | Examples | How it's kept |
 |---|---|---|
-| **Library** | foods, dishes, supplements, exercises, RDA tables, strength standards, plans written by family, art, the town list for the sky | Versioned files in the repo, shipped with the app; not part of anyone's personal data |
+| **Library** | foods, dishes, supplements, exercises, RDA tables, strength standards, plans written by family, art | Versioned files in the repo, shipped with the app; not part of anyone's personal data |
 | **Records** | slots and their times, intents (planned meals, exercises, rhythms, to-dos), own foods and exercises, targets the doctor sets, notes from family, people you plan for (Care) | Replaced in place |
 | **Moments** | ate (from which intent, what, how much), set logged, activity done, pain, body measurement, workout started or finished | Records too, written once and corrected in place |
 | **Files** (later) | a photo of her actual thali, a custom dish | Stored once each, named by a fingerprint of the content |
-| **Worked out** | what is due, kept or "not today"; nutrient totals; how closely plans were followed; personal records; streaks; muscle volume; suggestions; Today itself; the sky | **Never stored**; worked out again whenever its inputs change |
+| **Worked out** | what is due, kept or "not today"; nutrient totals; how closely plans were followed; personal records; streaks; muscle volume; suggestions; Today itself; what the hero recommends | **Never stored**; worked out again whenever its inputs change |
 
 ### The shape (Ayana's `DATA.md` §2–§5, scaled to this app)
 
@@ -638,7 +641,7 @@ type Moment = { at: Instant; nominal?: Nominal; what?: string | Text; amount?: Q
 | `health-director~<profile scope>` (one per profile) | `records` | Every record of every kind. Key: id. Indexes: kind; kind and day |
 | | `links` | Every link, keyed as in section 17. Index: target and role |
 | | `events` | Each change, with before and after, for undo. Tombstones. Later, opt-in reader evidence. Key: a time-ordered id |
-| | `settings` | Settings that travel with the person, one entry each: presentation, language, scale, theme, Cheer, town, time zone, and so on |
+| | `settings` | Settings that travel with the person, one entry each: presentation, language, scale, theme, Cheer, time zone, and so on |
 | | `files` (later) | Blobs named by fingerprint |
 | | `meta` | This device only: the database format, import markers |
 | `health-director-checkpoints~<profile scope>` | `snapshots` | **The safety net** (Ayana): up to 12 whole copies of the profile's stores, taken at idle moments when something changed. Changes within an hour refresh the newest. Restoring one first saves the present, so the restore can be undone. A restore of the main database can never erase them. |
@@ -689,10 +692,10 @@ type Moment = { at: Instant; nominal?: Nominal; what?: string | Text; amount?: Q
 |---|---|---|
 | App code and styles | Built files on Firebase, cached by the service worker | Works offline |
 | Fonts | `woff2` files in the repo with their OFL licences, served by us | No CDN; Devanagari renders the same everywhere |
-| Library content: foods, exercises, RDA tables, standards, plans written by family, the town list for the sky | `content/` in the repo as typed TypeScript or JSON, validated by tests, built into separate files loaded per screen, cached offline | Versioned with the app, reviewed in pull requests; not personal data |
+| Library content: foods, exercises, RDA tables, standards, plans written by family | `content/` in the repo as typed TypeScript or JSON, validated by tests, built into separate files loaded per screen, cached offline | Versioned with the app, reviewed in pull requests; not personal data |
 | **SVG art: the figure (its joints and drawing code), the muscle shapes, the hero's drawing** | `source/ui/art/` and `source/ui/hero/` | Small code; recoloured by the theme; drawn live from numbers |
 | **SVG art: pose data per exercise, food and slot icons** | `content/art/poses/` and `content/art/icons/` (simple SVGs in the design system's style) | Numbers and small files, loaded with the screen that needs them |
-| The sky | Worked out in memory, every minute, from the town, the time and the astronomy module | Never stored |
+| What the hero recommends | Worked out in memory from the day's intents, moments and the time | Never stored |
 | Personal data | IndexedDB per profile (section 18) | Decided |
 | Safety-net snapshots | IndexedDB checkpoint database per profile | Survives a bad restore |
 | Startup mirrors, device-only choices, the storage-health marker | `localStorage` (section 18) | Disposable; no flash at startup |
@@ -730,7 +733,7 @@ Library art is part of the app, not part of anyone's data, so it never goes into
 
 ## 21. Look and feel
 
-- **Structure:** Practice Director's calm structure (one hero per screen, generous spacing, one accent, one warm "needs attention" colour), with more warmth: the living sky, illustrations, the muscle map, food icons, gentle motion, optional celebration. Nothing overdone.
+- **Structure:** Practice Director's calm structure (one hero per screen, generous spacing, one accent, one warm "needs attention" colour), with more warmth: the hero, illustrations, the muscle map, food icons, gentle motion, optional celebration. Nothing overdone.
 - **From Ayana's style:** "beautiful, minimal, soulful, purposeful".
   - Calm by default, detail on demand.
   - Every element earns its place.
@@ -739,14 +742,14 @@ Library art is part of the app, not part of anyone's data, so it never goes into
   - A **theme** (dark or light) picks the semantic colour roles.
   - A **skin** picks how those roles look.
   - Skins are scoped by `data-presentation`, never by theme alone, so a presentation can carry its own skin.
-  - Every text role meets WCAG AA contrast in every skin and theme pair, and on the hero at every hour of the day.
+  - Every text role meets WCAG AA contrast in every skin and theme pair, and on the hero, over whatever is behind the words.
 - **Category colours:** the existing muscle-group colours stay. Food and movement get their own small palettes.
 - **Type:**
   - Latin and Devanagari must sit well together, with tabular figures for numbers and nothing below 12 px.
   - Candidates for the design phase: Inter with Noto Sans Devanagari, or one family that covers both scripts, such as Mukta or Hind (both OFL).
   - The choice is made after a reading test with your mother.
 - **Sizes:** text size scales with the presentation. Simple is the largest: base text around 20–22 px, main buttons 56–64 px tall. Touch targets are at least 44 px elsewhere.
-- **Motion:** says where you came from or what just changed. Only the hero and exercise figures move untouched (section 6). All of it is off when the device asks for reduced motion.
+- **Motion:** says where you came from or what just changed. Only exercise figures move untouched, in the hero or the library (section 6). All of it is off when the device asks for reduced motion.
 - **Words:** sentence case, a fact first and then the choice, never a scolding. English for the others, everyday Hindi for your mother.
 - **Phone first, laptop second,** both first-class. Safe areas are respected, as in Study Director.
 
@@ -757,21 +760,20 @@ source/
   domain/        the schema module: kinds, roles, values, states, codecs (Ayana's domain layer)
   core/          pure: no screen, no storage, no clock (the date is passed in), no randomness
     rules.ts     every number the app uses, named, with its reason
-    kernel/      ids, format numbers, the 04:00 day, dates (one module, section 3 question H)
+    kernel/      ids, format numbers, the 04:00 day, dates (native Temporal)
     nutrition/   targets from RDA tables, dish totals, honest totals
     training/    today's metrics (agg, target, sug, streak, e1, standards, DOTS, plates)
     plan/        slots, choices, rotation, schedules and quotas, occurrences, plan checks
     reader/      the one-line reader: language, scanners, frames, costs, ranking (section 12)
-    sky/         astronomy: sun, moon, tithi; the sky's model (section 11)
-    derive/      what each screen shows, worked out from records, moments and the library
+    derive/      what each screen shows (including what the hero recommends), worked out from records, moments and the library
   data/          IndexedDB: the only code that touches storage; the write path; checkpoints; the old-data importer
   app/           commands (the one way anything is written), profiles, presentation resolution, start-up
   ui/kit/        colour roles, components, router, motion, SVG charts, the English/Hindi word list
   ui/art/        the jointed figure and muscle shapes
-  ui/hero/       the day hero and the body hero: pure views from the sky's model to SVG, plus a small live controller
+  ui/hero/       the hero: pure views from a model of what's next to SVG, plus a small live controller (section 11)
   ui/places/     screens: today, lifts, body, food, plan, library, people, more
   ui/presentations/  gym, everything, simple, care (data only)
-content/         library: foods, exercises, RDA tables, standards, plans, towns, art poses and icons
+content/         library: foods, exercises, RDA tables, standards, plans, art poses and icons
 vendor/          calendar (copied at a named commit), fonts, each with PROVENANCE and licence
 prototypes/      the hero prototype and its reference pictures
 ```
@@ -783,11 +785,23 @@ prototypes/      the hero prototype and its reference pictures
 3. Every kind, role, value and state is declared once, in `domain/`, with its codec.
 4. Dependencies point one way: `ui` → `app` → `core` → `domain` ← `data`. A test reads the import graph and fails on a wrong arrow. The reader's layers build only on the layers before them, as in Ayana.
 5. Nothing that can be worked out is stored.
-6. Every number lives in `core/rules.ts`. Reference tables (RDA, food composition, standards, towns) live in `content/` with their source.
+6. Every number lives in `core/rules.ts`. Reference tables (RDA, food composition, standards) live in `content/` with their source.
 7. Every word on screen comes from the typed word list. `hi.ts` must have every key of `en.ts`, so a missing Hindi word is a compile error. Simple-presentation entries are checked for the word limit.
 8. Presentations are data. Screens and Today sections are registered once and named by presentations.
 
 TypeScript stays strict (TypeScript 7, all current compiler flags) and type-aware linting stays.
+
+**Copied from Ayana, when a work package needs it** (owner's permission, 1 Dec 2026). Each copy is recorded in `PROVENANCE.md`: file, commit, what was changed. Candidates are pure, general modules only:
+
+- recurrence: schedules, quotas and occurrence ids;
+- identity: UUID v7 and v5;
+- clocks: change stamps;
+- codec helpers;
+- general parts of the reader: tokens, spelling, ranking;
+- the hero's motion-controller pattern;
+- astronomy, for section 27 only.
+
+Never its screens, kinds, words or look. Health Director stays its own app.
 
 ## 23. Build, hosting and release
 
@@ -796,7 +810,10 @@ TypeScript stays strict (TypeScript 7, all current compiler flags) and type-awar
 - **Installable:** a web app manifest with icons, so it installs to a home screen and opens straight into the profile's Today.
 - **Output** goes to `dist/` and is never committed.
 - **Updates:** a new version waits until the person reloads. One calm line says it is ready, as in Study Director.
-- **Dates:** the browser's new built-in `Temporal` is not required until your mother's phone and iPad Safari are confirmed to have it (question H).
+- **Dates:** the browser's built-in `Temporal`, as Ayana uses. Every device in use is from 2022 or later (owner).
+  - Browser versions matter as well as the device's age, so a start-up check names any missing browser feature and asks for an update rather than failing silently.
+  - Safari on iPad is checked in phase 1.
+  - Development and tests move to Node 26 or later (as Ayana), so the same date code runs natively there.
 - **Hosting: a Firebase project of its own,** modelled on Study Director:
   - a staging script (`build/stage-firebase.mjs`);
   - hosting headers;
@@ -821,12 +838,11 @@ TypeScript stays strict (TypeScript 7, all current compiler flags) and type-awar
   - the precautions you want built in;
   - whether she reads digits as 1-2-3 or १-२-३;
   - her age, weight and any conditions, if targets are to be personal;
-  - her town, for the sky;
-  - **her phone's make and browser**, which settles question H and the reminder method.
+  - **her phone's make**, which settles the reminder method.
 - **Your sister:** the exercises for your mother, each with its dose, days or quota, slot and precautions.
 - **You:** your own slots, foods and targets, for phase 3.
 
-**Answers:** questions F–J in section 3.
+**Answers:** none open now. The Hindu calendar programme will need its own answers when it starts (section 27).
 
 ## 25. Phases
 
@@ -834,14 +850,14 @@ Each phase leaves something usable daily.
 
 | Phase | Delivers | Who can start using it |
 |---|---|---|
-| **0 Design** | The documents (section 26) and a design pass of about 14 boards: the design-system sheet; her Today in two states with the day hero; her "ate something else" sheet; her exercise card with the moving figure; your Today with the reader's preview; Food; an exercise page; the friend's Today with the body hero, and his Lifts and Body in the new look; first run with "set up for someone else"; the family door. Plus the **hero prototype** with its reference pictures. | You, to approve |
+| **0 Design** | The documents (section 26) and a design pass of about 14 boards: the design-system sheet; her Today in two states with the hero; her "ate something else" sheet; her exercise card with the moving figure; your Today with the reader's preview; Food; an exercise page; the friend's Today with the body hero, and his Lifts and Body in the new look; first run with "set up for someone else"; the family door. Plus the **hero prototype** with its reference pictures. | You, to approve |
 | **1 Foundations** | The domain schema, the write path with undo, IndexedDB databases with checkpoints and storage health, settings in three tiers. Profiles and presentations, the English/Hindi word list. The design-system kit with its SVG charts. The **Gym presentation in the new look with the same layout and the body hero, every current action proven by a journey test**. Bringing in old data by paste. The installable app, Firebase staging and release identity. | Your friend |
-| **2 Your mother** | Slots, choices, schedules and quotas; her hardwired food and exercise plan; the Simple presentation in Hindi with the **Simple-sky day hero**; ate / done / not today / pain; reminders; "set up for someone else"; the family door. **Done when she has used it unaided.** | Your mother |
+| **2 Your mother** | Slots, choices, schedules and quotas; her hardwired food and exercise plan; the Simple presentation in Hindi with **the hero showing her next thing**; ate / done / not today / pain; reminders; "set up for someone else"; the family door. **Done when she has used it unaided.** | Your mother |
 | **3 Food, nutrients and the reader** | First food library (after the licence checks), dishes, home measures, supplements, RDA targets, honest totals, plan checks. **The one-line reader** with its labelled test set. The Everything presentation's Today and Food. | You, your father |
 | **4 Exercise library and art** | The single library (today's lifts plus walking, yoga, physio and breathing), exercise pages, the jointed SVG figure with poses and animation, glowing muscles | Everyone |
 | **5 Calendar** | Plan screen with week and month views (Calendar copied in), planned against done, better reminder export | You, your sister |
 | **6 Care** | Plan builder, plans sent as files and imported, seeing how her plan went | Your sister, you |
-| **7 The living sky** | Clouds, stars, the land, a city's glow, moon and tithi cards, the fold on scroll at full quality | Everyone with the day hero |
+| **Separate** | **The Hindu calendar and fasting days** (section 27), when the owner chooses to start it | Your mother |
 | **Later** | Sync between devices (Study Director's engine once its overhaul is done; Ayana's merge rules); full backups and versions; print; Hindi read-aloud; Hindi voice into the reader; learning from corrections; word meanings for the reader | — |
 
 Each phase is checked in screenshots at 390, 820 and 1440 px wide, in both themes and in every presentation it touches. The core logic has tests.
@@ -907,7 +923,7 @@ A session stops and asks when:
 | Tapping the icon to a usable Today, after the first visit, offline | Under 1 second on a phone |
 | Any tap to a visible response | Under 0.1 second |
 | Working out everything from a year of moments | Under 0.2 second on a phone |
-| App shell and Today, compressed (Ayana's hero is about 30 KB compressed) | Under 150 KB |
+| App shell and Today, compressed | Under 150 KB |
 | The reader reading one keystroke | Well inside one frame on an ordinary phone |
 | The hero, moving | Costs the same as a still hero, measured on a slowed CPU |
 | One profile's data after a year, without photos | Under 5 MB |
@@ -921,9 +937,43 @@ Each budget has a test.
 | Pure logic | Node's test runner |
 | Storage, import, commands, undo, checkpoints | Tests at the right layer for every change, including failure part-way |
 | The reader | Its labelled lines, with laws stated as tests (the same line always reads the same; adding a filler never changes the kind) |
-| The sky's astronomy | Published tables, and properties (rise before noon before set; colour never jumps between minutes) |
+| The hero and exercise figures | Reference pictures at fixed states, compared with the prototype's; the moving picture's cost measured on a slowed CPU |
 | Journeys per presentation | A browser (Playwright with Chromium) |
 | Safari on iPhone and iPad | The owner checks from a short list at each phase's end |
+
+## 27. A separate programme: the Hindu calendar and fasting days
+
+Your mother keeps fasts across the Hindu calendar, not only Ekadashi. This becomes a programme of its own, kept apart from the main phases until the owner chooses to start it, with its own document then (`docs/OBSERVANCES.md`).
+
+### What it would do
+
+- **Know the days.** Observances are worked out from:
+  - the lunar day (tithi): Ekadashi, Purnima, Amavasya, Pradosh, Sankashti Chaturthi and others;
+  - the weekday: for example, a Monday fast;
+  - the solar calendar: Sankranti;
+  - festivals with fasts: for example Navratri, Maha Shivratri, Janmashtami, Karva Chauth;
+
+  limited to the ones she actually keeps.
+- **Plan the food.** On a fasting day, that day's slot choices switch to fasting foods from plans written by family (for example sabudana, kuttu, singhara, fruit and sendha namak). Nutrients are counted in the same honest way.
+- **Show it simply.** "आज एकादशी" on her screen, and tomorrow's fast shown the evening before.
+
+### How it plugs in
+
+- An observance is one more kind of "when" for an intent ("on Ekadashi"), worked out by a pure module (`core/observances/`). Nothing else in the app changes shape.
+- The sun and moon arithmetic behind the tithi can be ported from Ayana's pure astronomy module (permission given), and recorded in `PROVENANCE.md`.
+
+### What it needs from you when it starts
+
+- Which observances she keeps.
+- The tradition and region she follows, since dates can differ:
+  - whether months end at the new moon (amanta) or the full moon (purnimanta);
+  - which rule decides an Ekadashi when two days compete.
+- Her town, since a tithi is reckoned at local sunrise.
+- What she eats on each kind of fast.
+
+### How it is checked
+
+Calendars differ by region and tradition. The computed dates are checked against a published panchang for her region before she relies on them.
 
 ---
 
@@ -990,5 +1040,5 @@ The uploaded `daily_dinacharya_food_movement_planner.html` (about 2,500 lines of
 | [Practice-Director](https://github.com/oneshubhamt/Practice-Director) (branch `claude/wonderful-newton-9tktim`) | `583b55b` | `README.md`, `CLAUDE.md`, `docs/PLAN.md`, `docs/RULES.md` (sections 1, 7, 12, 13, 15), `docs/DATA.md`, `docs/BUILD.md`, `docs/IMPLEMENTATION.md` (sections 3–5), `docs/ECOSYSTEM.md`, `docs/STUDY_DIRECTOR_IDEAS.md`, `design/README.md`; pictures `design/reference/Design-system.png`, `Main.png`, `Phone-flow.png`, `Today-states.png`, `First-run.png` |
 | [study-director](https://github.com/oneshubhamt/study-director) (`main`) | `3dc7787` | `AGENTS.md`, `docs/architecture.md`, `docs/areas/ui.md` (themes, skins, motion), `docs/areas/data-and-storage.md` (profiles; data a version cannot read; a database removed while the app was closed), `source/core/profiles.js`, `build/stage-firebase.mjs`, `release.config.mjs` |
 | [calendar](https://github.com/oneshubhamt/calendar) (`main`, `@director/calendar` 1.2.0) | `a60c31c` | `README.md`, `docs/ARCHITECTURE.md` (host integrations, embedded UI and theme, recurrence), `docs/AYANA_INTEGRATION.md` (the host-owns-the-data rule), `src/core/types.ts`, `src/features/planning.ts`, `src/features/personal.ts` (routines), `src/interoperability/ics.ts`, `src/integration/study-director.ts` (an adapter example) |
-| `my-ayana` (**private**, branch `funny-shannon-2`) | `c9b385d` | `README.md`, `ARCHITECTURE.md` (§1–6), `STYLE.md`, `DATA.md` (§1–7: principles, kinds, intents and moments, links and roles, values, the schema, storage, the one write path, settings in three tiers, every place data lives, several devices), `PARSER.md` (Parts 1–3), `HERO.md` (§1–4, §7, §12–13, §16), `prototypes/hero.html` and `prototypes/reference/`; code: `src/domain/graph/recurrence.ts`, `src/application/astronomy.ts`, `src/application/lattice/`, `src/application/reading/`, `src/presentation/hero/` |
+| `my-ayana` (**private**, branch `funny-shannon-2`) | `c9b385d` | `README.md`, `ARCHITECTURE.md` (§1–6), `STYLE.md`, `DATA.md` (§1–7: principles, kinds, intents and moments, links and roles, values, the schema, storage, the one write path, settings in three tiers, every place data lives, several devices), `PARSER.md` (Parts 1–3), `HERO.md` (§12 and §16 only: how it draws and animates SVG, not its sky), `prototypes/hero.html` and `prototypes/reference/` (as an example of prototyping with reference pictures); code: `src/domain/graph/recurrence.ts`, `src/domain/graph/identity.ts`, `src/domain/graph/clocks.ts`, `src/application/lattice/`, `src/application/reading/`, `src/presentation/hero/` (draw, scene, live, motion), and `src/application/astronomy.ts` (for the Hindu calendar programme only) |
 | Health-Director (this repo, `working`) | `b0d5269` | Appendix A |
