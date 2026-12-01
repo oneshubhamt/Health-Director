@@ -1,5 +1,7 @@
 # Product plan & roadmap
 
+> **Superseded (1 Dec 2026):** the roadmap below is replaced by [MASTER_PLAN.md](MASTER_PLAN.md). This page still describes the completed baseline correctly.
+
 **Status:** Strict TypeScript 7 baseline modularization is complete; product expansion into nutrition and multi-modality activity tracking remains planned future roadmap work.
 
 ## Vision

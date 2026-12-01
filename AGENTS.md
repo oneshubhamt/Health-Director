@@ -2,6 +2,8 @@
 
 These rules apply to every AI coding agent working in this repository. The repository owner's explicit instruction in the current conversation is the only thing that overrides them.
 
+**A redesign is planned:** read [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) first. Until its phase 1 starts, the rules below describe the current code correctly; phase 0 rewrites this file.
+
 ## Branches and automatic sync
 
 - Never commit or push to `main`. Do all work on `working` (or an explicitly assigned branch).
