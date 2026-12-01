@@ -2,9 +2,14 @@
 
 These rules apply to every AI coding agent working in this repository. The repository owner's explicit instruction in the current conversation is the only thing that overrides them.
 
-## Branches
+## Branches and automatic sync
 
 - Never commit or push to `main`. Do all work on `working` (or an explicitly assigned branch).
+- The owner has pre-authorized AI sessions to **automatically commit and push** completed, verified work on `working` to `origin/working` (so local progress stays backed up in GitHub).
+- Before committing and pushing on `working`:
+  - Preserve any unrelated or unexplained user edits (check `git status` and `git diff` first; stage only the intended changes).
+  - Run `node tests/smoke.cjs` (and any relevant checks) and confirm it passes.
+  - Ensure no secrets, credentials, or personal backups are staged.
 - Never force-push, rebase or amend commits on a shared branch unless the owner asks or you created that branch in the current task and nobody else uses it.
 - Never delete `main`. Never delete branches or tags you did not create in the current task.
 - Never merge, approve or close a pull request unless asked.
