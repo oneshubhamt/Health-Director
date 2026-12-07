@@ -10,7 +10,7 @@ These rules apply to every AI coding agent working in this repository. The repos
 - The owner has pre-authorized AI sessions to **automatically commit and push** completed, verified work on `working` to `origin/working` (so local progress stays backed up in GitHub).
 - Before committing and pushing on `working`:
   - Preserve any unrelated or unexplained user edits (check `git status` and `git diff` first; stage only the intended changes).
-  - Run `npm run check` (every gate, the legacy app's own checks included) and confirm it passes. It needs Node 26.12.1 and npm 12.2.1 (`.node-version`; with `nvm`: `nvm install 26.12.1`).
+  - Run `npm run check` (every gate, the legacy app's own checks included) and confirm it passes. It needs Node 26.12.1 and npm 12.2.1 (`.node-version`; with `nvm`: `nvm install 26.12.1`, then, from outside the project, `npm install --global npm@12.2.1` if `npm -v` says otherwise).
   - Ensure no secrets, credentials, `node_modules/`, `dist/`, `.tmp/`, generated QA output or personal backups are staged.
 - GitHub Actions runs `npm run check` on every push to `working` (`.github/workflows/check.yml`; owner, 7 Dec 2026), with `npm audit` beside it. A red run is fixed before more work is pushed on top of it.
 - Never force-push, rebase or amend commits on a shared branch unless the owner asks or you created that branch in the current task and nobody else uses it.

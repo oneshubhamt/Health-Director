@@ -93,7 +93,7 @@ Next was phase 1, starting with package 1.1.
 
 Later, at their own phases: typefaces (1.4, on real screens, after a reading test with your mother); your mother's digits and content, and your sister's exercises (phase 2); your own slots, foods and targets, and the deeper nutrient discussion (phase 3).
 
-Nothing blocks package 1.2. Sessions need Node 26.12.1 and npm 12.2.1 (`.node-version`); where Node 22 is the default, `nvm install 26.12.1` and then `npm ci`.
+Nothing blocks package 1.2. Sessions need Node 26.12.1 and npm 12.2.1 (`.node-version`); where Node 22 is the default, `nvm install 26.12.1`; if `npm -v` is not 12.2.1 (GitHub's build of Node 26.12.1 brings npm 11.20.0), `npm install --global npm@12.2.1` from outside the project; then `npm ci`.
 
 ## 1. Phases
 
