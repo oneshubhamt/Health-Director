@@ -42,8 +42,38 @@ TypeScript stays strict (TypeScript 7, all current compiler flags), with type-aw
 
 ## 2. Build, hosting and release
 
+- **Toolchain, pinned exactly** (as Study Director's `ts-exp`):
+  - Node 26.12.1 (`.node-version`) and npm 12.2.1 (`packageManager`);
+  - TypeScript 7.0.2;
+  - oxlint 1.89.0 with its TypeScript 7 backend 7.0.2005;
+  - esbuild;
+  - an exact lockfile.
+
+  Nothing in the toolchain ships to the browser.
+- **One compiler project per environment**, sharing `tsconfig.base.json` with every strict flag:
+
+  | Project | For | Libraries |
+  |---|---|---|
+  | browser | The app | ES2022 + DOM |
+  | service-worker | The worker | ES2022 + WebWorker |
+  | node | `tools/` and tests | ES2022 + Node 26 |
+
+  `build/typecheck.mts` lists every first-party `.ts` file and fails on any file no project checks, so nothing slips in unchecked. Negative probes prove that the type, lint and dependency gates really fail on the faults they guard.
+- **Executable contracts** in `contracts/` (Study Director's pattern), read by code and tests alike:
+
+  | File | Holds |
+  |---|---|
+  | `canonical-identities` | Database, store and key names |
+  | `format-ledger` | The one supported set of formats |
+  | `data-architecture` | Each family's class: canonical, derived, operational or device-only |
+  | `production-limits` | Caps on counts and sizes |
+  | `performance-budgets` | Each budget with its reason |
+  | `dependency-inventory` | Every dependency, and why it is there |
+
+  Prose describes them; the files are the authority.
+- **An early boot script**, inline in the HTML shell and checked like the rest, runs before anything opens storage. It reads the startup mirror (theme, language, scale, presentation, active profile) and sets the profile scope, so the first paint has no flash ([DATA §2](DATA.md)).
 - **Build:** esbuild (already used), ES modules with code splitting, so each screen and the library load only when used.
-- **Offline:** a hand-written service worker of about a hundred lines: the app shell first, then each screen's files and the library as they are first used.
+- **Offline:** a hand-written service worker of about a hundred lines: the app shell first, then each screen's files and the library as they are first used. The service worker is never a data authority (Study Director); an update waits for pending writes before it reloads, and messages crossing a worker boundary are validated.
 - **Installable:** a web app manifest with icons. It opens straight into the person's Today.
 - **Updates:** a new version waits for a reload, and one calm line says it is ready.
 - **Output** goes to `dist/`, never committed.
@@ -55,6 +85,7 @@ TypeScript stays strict (TypeScript 7, all current compiler flags), with type-aw
 
   The pure-logic tests of `tests/core.test.mjs` move with the code they test.
 - **A start-up check** names any missing browser feature and asks for an update rather than failing silently.
+- **Copy diagnostics** (Study Director, Practice Director): in More, one button copies plain text for whoever is helping. It holds the app's release, storage health, persistence status, counts per kind and the last 200 errors, and never any content (no foods, names or notes). It is how a problem on your mother's phone gets to you.
 
 ## 3. How the building is run
 
@@ -76,14 +107,20 @@ Recorded thoroughly, as the owner asked:
 
 The documents are the authority. If code and a document disagree, a session says which is wrong. When behaviour changes on the owner's word, the document changes in the same commit.
 
-### A session's routine (Practice Director)
+### A session's routine (Study Director's five steps)
 
-1. Read `CLAUDE.md`, `docs/STATUS.md` and its package.
-2. Say what it will build, and ask what is truly the owner's to decide.
-3. Build, with tests beside the code.
-4. Prove it: checks pass; screenshots looked at.
-5. Update `STATUS.md`, commit, push to `working`.
-6. Report: what works, what to try, what was left out, any question.
+1. **Audit:** confirm the branch, HEAD and any local edits. Read `AGENTS.md`, `docs/STATUS.md`, the package's objectives and the documents it names, the affected source and its tests. Name the outcome and the invariants at risk before editing.
+2. **Analyse:** choose the simplest sound design that covers the whole outcome, including failure paths and the callers it touches.
+3. **Implement:** finish the agreed scope end to end. Fix evident bugs met on the way, and say so.
+4. **Verify the objectives:** trace each one through its entry point, source and callers. Use the least expensive check that would actually fail if the outcome were wrong; a check that cannot fail protects nothing.
+5. **Targeted QA:** run the checks for the surfaces changed, add regression protection where a contract changed, and repair failures. Never weaken a test, budget or gate to turn a result green.
+
+**Evidence and honesty:**
+
+- `docs/STATUS.md` records each package's result against the commit and the command that proved it, saying which checks ran.
+- A package with an open objective is recorded as **partial**, with what passed, what failed and what remains.
+- One place owns each fact: this file owns procedure, STATUS owns current state, the topic documents own contracts, and DECISIONS owns policy. Link; don't repeat.
+- Keep a short active entry in STATUS and a temporary scratch list outside the repo. Commit coherent checkpoints, distinguishing them from verified closure.
 
 A session stops and asks when:
 
@@ -114,6 +151,20 @@ A session stops and asks when:
 Each budget has a test.
 
 ### Tests follow what is at stake
+
+**Principles** (from Ayana's and Study Director's test guides):
+
+1. **Test what someone relies on, not how the code is arranged.** A test is named for the rule it keeps.
+2. **Prefer laws to examples:**
+   - a round trip (write, read, write again);
+   - a partition (every fact belongs to exactly one day);
+   - a sum (nutrients add up);
+   - an identity (add then undo leaves no trace).
+3. **Check relations, not magic numbers.**
+4. **Run the real thing, fake only the edges:** the real commands and data layer over an in-memory IndexedDB in Node, plus the real app in a browser. The fakes are IndexedDB in Node and the clock.
+5. **Be deterministic:** a pinned clock and time zone, seeded generators, waits for conditions, never for time.
+6. **A test must fail for the bug it guards:** break the code and watch it fail.
+7. **Test failure part-way:** writes that fail, and writes that commit but whose verification fails, must leave newer work intact.
 
 | Code | Test |
 |---|---|

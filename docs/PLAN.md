@@ -307,8 +307,8 @@ None of these is lost; each is built when a real need appears.
 |---|---|
 | **Care presentation** | Phase 5: definitely |
 | Plans and results sent between phones | With Care: files first |
-| Sync between devices | Study Director's engine, once its overhaul is done |
-| Backups and safety-net snapshots | A real backup system replaces Copy backup / Restore |
+| Sync between devices | Study Director's engine (`ts-exp`'s design: Drive as the meeting place, a shared base per device, three-way merge per item, "kept for review" instead of conflicts, one device running a live session at a time) |
+| Backups and safety-net snapshots | Study Director's engine: Device Folder and Drive as independent destinations; immutable, verified, content-addressed versions; retention; a protected safety version before every restore; encryption by password. A real backup replaces Copy backup / Restore. |
 | Reminders inside the app | Only if calendar events and alarms prove not enough |
 | Calendar views (week, month) | Calendar's library reconsidered when Care needs long-range planning |
 | The one-line reader (+ bar) | Only once the app is fully functional, if ever |

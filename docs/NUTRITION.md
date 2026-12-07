@@ -116,7 +116,18 @@ The library starts with the foods in the family's plans, then grows with use. Li
 
    When permission arrives, IFCT and ICMR-NIN are added as further sources with no change to the model.
 
-This is not legal advice. Facts as such may not be protected everywhere, but a compiled table can be, so permission is the safe route.
+**Personal use (owner's question, 7 Dec).** India's Copyright Act 1957, section 52(1)(a)(i), allows fair dealing for private or personal use, including research. So looking up IFCT or ICMR-NIN values and using them for yourself and your family is a different matter from publishing them. The obstacle is only that **this repo is public and the app is served at a public address:** values bundled there are reproduced for anyone.
+
+**The personal-use route (recommended while the letter is deferred):** a **private data pack**.
+- A file of the IFCT values for the foods the family eats, and the ICMR-NIN reference values for the family's age and sex groups.
+- It is kept privately (for example, in a private repository or on the owner's own device), never in this repo.
+- It is imported on each family device ("Bring in a data pack"), checked against the registry before use, and stored only in that device's IndexedDB ([DATA §3](DATA.md)).
+- The app treats it as one more source, with its citation.
+- The feature belongs to phase 3.
+
+Whether sharing a pack within the family counts as personal use is likely but not certain.
+
+This is not legal advice. Facts as such may not be protected everywhere, but a compiled table can be, so permission is the safe route for anything published.
 
 ## 3. The nutrient registry
 

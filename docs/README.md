@@ -13,6 +13,7 @@ Start at [MASTER_PLAN.md](MASTER_PLAN.md).
 | [CHECKS.md](CHECKS.md) | The plan-check registry |
 | [BUILD.md](BUILD.md) | Code shape and rules, build, hosting, release, sessions, budgets, tests |
 | [STATUS.md](STATUS.md) | Where the building stands, work packages, what waits on the owner |
+| [REFERENCES.md](REFERENCES.md) | What was learned from each of the owner's other repositories |
 
 ## Today's code (until package 1.8 retires these pages)
 

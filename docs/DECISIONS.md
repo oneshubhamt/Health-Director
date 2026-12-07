@@ -49,10 +49,14 @@ Newest last. Reversals are marked.
 | 7 Dec 2026 | **Phase 0:** the master plan is split into PLAN, DATA, NUTRITION, CHECKS, BUILD, DECISIONS and STATUS, and `MASTER_PLAN.md` becomes the start-here page. `BUILD.md` is used rather than `ARCHITECTURE.md`, which still describes today's code until phase 1 ends. |
 | 7 Dec 2026 | **Licences checked** ([NUTRITION §2](NUTRITION.md)): USDA FoodData Central is public domain (CC0) and may be bundled. IFCT 2017 and ICMR-NIN 2020 need NIN's written permission before any of their values are bundled. EFSA values may be reused with acknowledgement. The nutrient model stays source-agnostic. |
 | 7 Dec 2026 | Nutrient amounts are stored per 100 g edible portion, as whole numbers of J, mg, µg or ng ([NUTRITION §3](NUTRITION.md)). |
+| 7 Dec 2026 | NIN permission **deferred** (owner). For Indian values meanwhile, a **personal-use data pack** kept privately and imported on family devices, never in the public repo or app ([NUTRITION §2](NUTRITION.md)). |
+| 7 Dec 2026 | Interim targets from **EFSA**, plus values the owner supplies as the doctor. |
+| 7 Dec 2026 | Package 1.1 moves today's app into `legacy/` (owner: yes). |
+| 7 Dec 2026 | **Lessons from Study Director's `ts-exp` (its main line), Practice Desk, Revision Director and Ayana's tests** are adopted, as listed in [REFERENCES.md](REFERENCES.md): the pinned toolchain and per-environment compiler projects, executable `contracts/`, the early boot script, data rules (unknown is not empty, newer work never overwritten, derived only from complete inputs), strict-durability writes, the change clock, copy diagnostics, the five-step session procedure with evidence, and the test principles. Backups and sync, when built, follow Study Director's engine. |
 
 ### Open
 
-Three items wait on the owner (NIN permission, interim targets, and where the new code goes): see [STATUS.md](STATUS.md).
+Nothing is open. Items waiting on the owner, and the owner's answers, are in [STATUS.md](STATUS.md).
 
 ## 2. What is taken from each repository, and what is left
 

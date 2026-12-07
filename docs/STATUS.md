@@ -15,12 +15,14 @@ Kept by each session, at its end. Newest note first. The plan is in [PLAN.md](PL
 
 ## Waiting on the owner
 
-| | What | Recommended |
+| | What | Owner's answer (7 Dec) |
 |---|---|---|
-| A | **NIN permission** for IFCT 2017 and ICMR-NIN 2020 (needed by phase 3) | Send the letter in [NUTRITION.md §6](NUTRITION.md) |
-| B | **Interim targets** until permission arrives | EFSA reference values, labelled as European, plus your own overrides as the doctor |
-| C | **Where the new app's code goes** in phase 1 | Package 1.1 moves today's app into `legacy/` (still buildable, for reference) and starts the new `source/`. The old app is removed once the Gym presentation is ready. This moves tracked files, so it needs your yes. |
-| D | **Your mother's and sister's content** (needed by phase 2) | [§3](#3-what-the-owner-still-has-to-supply) |
+| A | NIN permission for IFCT 2017 and ICMR-NIN 2020 | **Deferred.** The personal-use data pack ([NUTRITION.md §2](NUTRITION.md)) is the route meanwhile. |
+| B | Interim targets | **EFSA**, plus values the owner supplies as the doctor |
+| C | Move today's app into `legacy/` in package 1.1 | **Yes** |
+| D | Mother's and sister's content | Given when needed (phase 2) |
+
+Nothing blocks package 1.1.
 
 ## 1. Phases
 
@@ -43,8 +45,8 @@ Each package is one session's work. To start one, write: "Build package 1.N of d
 
 | Package | Builds | Read first | Done when |
 |---|---|---|---|
-| **1.1 Ground** | Today's app moved to `legacy/` (with the owner's yes). The new layout ([BUILD §1](BUILD.md)). The toolchain: TypeScript 7 strict, esbuild with code splitting, type-aware lint. The dependency-direction test. `core/rules.ts`. The typed English/Hindi word list, with the Simple word-limit check. The budget tests' harness. | BUILD | `npm run check` passes on an empty app shell; a wrong import arrow fails the test |
-| **1.2 Data** | The table of kinds with codecs and format numbers. The IndexedDB device and per-person databases. The one write path. Web Locks and `BroadcastChannel`. The `localStorage` startup mirror and storage health. `navigator.storage.persist()`. The registry of storage names. Simple undo. | DATA | Unit and browser tests: a write is whole or not at all; newer-format data is left untouched; the mirror is never read as the truth; undo restores |
+| **1.1 Ground** | Today's app moved to `legacy/` (approved). The new layout ([BUILD §1](BUILD.md)). The pinned toolchain (Node 26.12.1, npm 12.2.1, TypeScript 7.0.2, oxlint, esbuild) with one compiler project per environment ([BUILD §2](BUILD.md)). `contracts/`. The early boot script. The dependency-direction test. `core/rules.ts`. The typed English/Hindi word list, with the Simple word-limit check. The budget tests' harness. | BUILD | `npm run check` passes on an empty app shell; a wrong import arrow fails the test |
+| **1.2 Data** | The table of kinds with codecs and format numbers. The IndexedDB device and per-person databases. The one write path. Web Locks and `BroadcastChannel`. The `localStorage` startup mirror and storage health. `navigator.storage.persist()`. The registry of storage names. Simple undo. The change clock (epoch). Copy diagnostics. | DATA | Unit and browser tests: a write is whole or not at all; newer-format data is left untouched; the mirror is never read as the truth; undo restores |
 | **1.3 Shell and presentations** | The router. Registries of places and Today sections. The Gym, Everything and Simple presets. First run (language, who it is for). Settings basics. The start-up capability check. | PLAN §5 | Each preset opens its own screens; first run works by touch and keyboard |
 | **1.4 Design kit** | Colour roles (light and dark), type, spacing and motion tokens. Self-hosted fonts. Components. SVG charts (line, bar, spark, ring, band, heatmap, week strip). The development-only kit gallery. | PLAN §12, §13 | The gallery shows every component in both themes and at the Simple scale; contrast checks pass |
 | **1.5 Training core** | Today's training logic moved into `core/training` with its tests (agg, target, sug, streak, e1, standards, DOTS, plates, quick log). The roughly 90-exercise library as content. The muscle art in `ui/art`. | BUILD §4 | The existing behaviour tests pass against the new modules |

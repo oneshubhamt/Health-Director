@@ -71,12 +71,24 @@ type Fact     = { occ?: string; what?: string; other?: Text; amount?: Quantity;
 - **One write path:** a command reads, decides and writes in one transaction, whole or not at all, with every value checked by its kind's codec. Screens never touch the database.
 - **Tabs:** writes are serialised with Web Locks, and other tabs are told of changes over `BroadcastChannel`, so two tabs never interleave half a write.
 - **Persistent storage** is requested (`navigator.storage.persist()`) at the first real save. If refused, one plain line explains it.
+- **Durable writes** of records, facts and settings ask for `durability: 'strict'` (as Revision Director does); high-frequency operational state uses the browser default.
+- **A change clock (epoch)** in `meta`, raised by one in every committed write. It is the basis for "this needs a backup" later (Study Director), and costs one integer now.
+- **Creation:** a fresh database creates its stores, its `meta` and its default settings in the same upgrade transaction. Afterwards, a missing `meta` is corruption: start-up stops plainly rather than inventing replacements (Revision Director).
+- **Layout version vs. format numbers:** the IndexedDB layout version and each kind's format number are separate. The release string is provenance, never a compatibility gate.
+
+### Data rules (from Study Director's data contracts)
+
+1. **Unknown is not empty.** A failed or incomplete read never authorises deleting, cleaning or reporting "nothing there".
+2. **Newer work is never overwritten.** Writes check the revision they read; stale completions and replays fail rather than clobber.
+3. **Derived state comes only from complete inputs.** Totals, adherence and search are rebuilt from authoritative data, never patched from caches or screen state.
+4. **Data this version cannot read is held, not changed.** It is kept out of reads and refused for writes, and the person is told once.
+5. **Before sync or backups ship:** deletions must become explicit (a small deletion marker that travels), and destructive operations (clear, restore) must journal a rollback first. Neither is needed while data lives on one device only.
 
 ### localStorage, disposable and device-only
 
 | Use | Holds |
 |---|---|
-| **Startup mirror** | Theme, language, text scale, presentation and active profile, so the first paint has no flash. It is repaired from IndexedDB, and a test fails if it is ever read as the truth. |
+| **Startup mirror** | Theme, language, text scale, presentation and active profile, read by the early boot script ([BUILD §2](BUILD.md)) so the first paint has no flash. It is repaired from IndexedDB, and a test fails if it is ever read as the truth. |
 | **This device only** | Hints seen, permissions asked |
 | **Storage health** | When data was last saved here. If IndexedDB is later found empty while this says data existed, the app says plainly that the browser cleared it. Until backups exist ([PLAN §14](PLAN.md)), there is nothing to restore from, and plans written by family come back from the app itself. |
 
@@ -92,5 +104,6 @@ type Fact     = { occ?: string; what?: string; other?: Text; amount?: Quantity;
 | The jointed figure and muscle shapes (drawing code) | `source/ui/art/` |
 | Poses and icons | `content/art/` |
 | Personal data | IndexedDB per person |
+| Personal-use data packs (phase 3, optional) | IndexedDB `packs` store per person, imported from a file the family keeps privately; never in the repo or the public app ([NUTRITION §2](NUTRITION.md)) |
 | Startup mirror, device-only choices, storage health | `localStorage` |
 | Nothing | CDNs |

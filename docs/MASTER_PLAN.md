@@ -22,11 +22,12 @@
 | [CHECKS.md](CHECKS.md) | The plan checks, each with its source |
 | [BUILD.md](BUILD.md) | The shape of the code, its rules, build, hosting, release, how sessions run, budgets and tests |
 | [STATUS.md](STATUS.md) | Where the building stands, the work packages, and what waits on the owner |
+| [REFERENCES.md](REFERENCES.md) | What each of the owner's other repositories is, what was read, and what this app takes or leaves |
 
 ## In a new session
 
 1. Read [AGENTS.md](../AGENTS.md), then [STATUS.md](STATUS.md), then the documents your package names.
-2. The reference repositories are for learning only ([DECISIONS.md](DECISIONS.md) lists what was read). Clone them read-only, outside this project, if a package needs them:
+2. The reference repositories are for learning only ([REFERENCES.md](REFERENCES.md) records what was read and taken). Clone them read-only, outside this project, if a package needs them:
    ```bash
    GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/oneshubhamt/Practice-Director
    ```
