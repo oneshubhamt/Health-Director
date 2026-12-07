@@ -10,7 +10,7 @@
 
 import { ROOT, TEST_FILE, binPath, relativeTo, run } from './repo.ts';
 
-export type ProjectId = 'pure' | 'browser' | 'service-worker' | 'node' | 'legacy';
+export type ProjectId = 'pure' | 'browser' | 'service-worker' | 'node' | 'browser-test' | 'legacy';
 
 export interface Project {
   readonly id: ProjectId;
@@ -21,15 +21,21 @@ export interface Project {
 }
 
 export const PROJECTS: readonly Project[] = [
-  { id: 'pure', config: 'tsconfig.pure.json', libraries: 'ES2022', checkedBy: 'typecheck' },
-  { id: 'browser', config: 'tsconfig.browser.json', libraries: 'ES2022 + DOM', checkedBy: 'typecheck' },
+  { id: 'pure', config: 'tsconfig.pure.json', libraries: 'ES2022 + Temporal', checkedBy: 'typecheck' },
+  { id: 'browser', config: 'tsconfig.browser.json', libraries: 'ES2022 + Temporal + DOM', checkedBy: 'typecheck' },
   {
     id: 'service-worker',
     config: 'tsconfig.service-worker.json',
-    libraries: 'ES2022 + WebWorker',
+    libraries: 'ES2022 + Temporal + WebWorker',
     checkedBy: 'typecheck',
   },
-  { id: 'node', config: 'tsconfig.node.json', libraries: 'ES2022 + Node 26', checkedBy: 'typecheck' },
+  { id: 'node', config: 'tsconfig.node.json', libraries: 'ES2022 + Temporal + Node 26', checkedBy: 'typecheck' },
+  {
+    id: 'browser-test',
+    config: 'tsconfig.browser-test.json',
+    libraries: 'ES2022 + Temporal + DOM + Node 26',
+    checkedBy: 'typecheck',
+  },
   { id: 'legacy', config: 'legacy/tsconfig.json', libraries: 'ES2022 + DOM', checkedBy: 'legacy:verify' },
 ];
 
@@ -39,11 +45,23 @@ export const NEW_PROJECTS: readonly Project[] = PROJECTS.filter(
 
 const PURE_ROOTS = ['source/domain/', 'source/core/', 'content/', 'contracts/'];
 const NODE_ROOTS = ['build/', 'tools/', 'tests/'];
+/** Tooling that needs the browser's types as well as Node's: the fake browser and the Playwright journeys. */
+const BROWSER_TEST_ROOT = 'tests/browser/';
+
+/** Whether a file is a test of browser code: beside it in source/, but not in the pure layers or the worker. */
+function testsBrowserCode(file: string): boolean {
+  return (
+    file.startsWith('source/') &&
+    !PURE_ROOTS.some((root) => file.startsWith(root)) &&
+    !file.startsWith('source/worker/')
+  );
+}
 
 /** The project that must check a TypeScript file, by where it lives; `null` if none may. */
 export function homeProject(file: string): ProjectId | null {
   if (file.startsWith('legacy/')) return 'legacy';
-  if (TEST_FILE.test(file)) return 'node';
+  if (file.startsWith(BROWSER_TEST_ROOT)) return 'browser-test';
+  if (TEST_FILE.test(file)) return testsBrowserCode(file) ? 'browser-test' : 'node';
   if (NODE_ROOTS.some((root) => file.startsWith(root))) return 'node';
   if (PURE_ROOTS.some((root) => file.startsWith(root))) return 'pure';
   if (file.startsWith('source/worker/')) return 'service-worker';

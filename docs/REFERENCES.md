@@ -14,6 +14,7 @@ All repositories are the owner's, at `https://github.com/oneshubhamt/<name>`. Cl
 |---|---|---|
 | `main` | `3dc7787` | `docs/architecture.md`, `docs/areas/ui.md`, `docs/areas/data-and-storage.md`, `source/core/profiles.js`, `release.config.mjs` |
 | `ts-exp` | `5805e62` (1 Dec 2026) | `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/TYPESCRIPT.md`, `docs/DATA-CONTRACTS.md`, `docs/typescript/DECISIONS.md`, `docs/VERIFICATION.md`, `docs/BACKUP-ENGINE.md` (shape, engine rules, sync through Drive), `contracts/` (`format-ledger`, `performance-budgets`), the `build/` file list |
+| `ts-exp`, code (7 Dec, package 1.2) | `5805e62` | `source/core/persistence.ts` (the installation identity: the device id's form, and reading the device's type and browser) |
 | `ts-exp`, code (7 Dec, package 1.1, owner's permission) | `5805e62` | `package.json`, every `tsconfig*.json`, `.oxlintrc.json`; all of `contracts/` (`canonical-identities`, `data-architecture` from the start, `dependency-inventory`, `format-ledger`, `performance-budgets`, `production-limits`); `build/typecheck.mts`, `build/typescript-projects.mts`; `source/host/profile-scope.ts` (its early script); the tests `typescript-gates`, `production-limits`, `format-ledger`, `performance-budgets`, `dependency-assurance` and `profile-scope` under `tests/helpers/verification/` |
 
 **The new backup and sync design (read 7 Dec, after the owner pointed to it):**
@@ -99,6 +100,13 @@ No file named `backup.md` exists in any branch of the owner's repositories that 
 | Compile-time proof of the app's own type guarantees (its `types/checks/`) | Mutation probes on the real files, in `tests/probes.test.ts` |
 | `npm audit` before a release | Run by hand in 1.1 (0 findings); a release check from package 1.7 |
 
+**Taken in package 1.2, from its code:**
+
+| Lesson | Where it lives here |
+|---|---|
+| A device id that says what the device is (`inst_<type>_<browser>_<first use>_<random>`), so any device can be named from its id; an iPad that reports itself as a Mac is told apart by its touch screen. Here the id is kept in the device's IndexedDB database, not in `localStorage` | `contracts/canonical-identities.ts`, `source/domain/device-id.ts` |
+| The fail-closed start-up noted in 1.1: a mirror that is there but unreadable, newer or blocked is not a first run, and the device's database names the person | `source/app/start-up.ts`, `source/root.ts`, the journeys in `tests/browser/` |
+
 **Left from its code, and why:**
 
 - **Freezing contracts and checking their relations when they load.** Here `as const` makes them read-only to the compiler, and the tests check their relations; freezing would add bytes to the boot script.
@@ -132,7 +140,7 @@ Not read, because they are exam-specific: the memory schedule, papers, scoring a
 - **The kinds of data:** library, records, facts, worked out and never stored.
 - **The code rules:** pure core, commands, one table of kinds, one rules file, the dependency test.
 - **Budgets.**
-- **Simple undo.**
+- **Simple undo,** for eight seconds (its `RULES.md` §12), in `core/rules.ts` from package 1.2.
 - **Reminders as events in the phone's own calendar,** because a closed web app cannot ring.
 - **Separate web addresses per app.**
 - **Its "considered and left out" discipline.**
@@ -174,7 +182,7 @@ Not read, because they are exam-specific: the memory schedule, papers, scoring a
 - the + bar reader;
 - the graph of links and roles;
 - change stamps, merging, change history, learning data and compaction;
-- built-in `Temporal`;
+- built-in `Temporal` *(later adopted after all, on the owner's word, 7 Dec 2026; none of Ayana's date code is taken)*;
 - its screens, words and look.
 
 ## Calendar: a generic calendar library

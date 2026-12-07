@@ -24,7 +24,14 @@ describe('home projects', () => {
       ['source/main.ts', 'browser'],
       ['source/worker/service-worker.ts', 'service-worker'],
       ['source/core/rules.test.ts', 'node'],
+      ['source/domain/codec.test.ts', 'node'],
       ['source/worker/service-worker.test.ts', 'node'],
+      ['source/data/person-store.test.ts', 'browser-test'],
+      ['source/app/undo.test.ts', 'browser-test'],
+      ['source/ui/shell.test.ts', 'browser-test'],
+      ['source/main.test.ts', 'browser-test'],
+      ['tests/browser/journeys.test.ts', 'browser-test'],
+      ['tests/browser/fake-browser.ts', 'browser-test'],
       ['tests/probes.test.ts', 'node'],
       ['tools/layers.ts', 'node'],
       ['build/check.mts', 'node'],
@@ -35,10 +42,10 @@ describe('home projects', () => {
     for (const [file, project] of cases) assert.equal(homeProject(file), project, file);
   });
 
-  it('has the four new projects, each checked by the type gate', () => {
+  it('has the five new projects, each checked by the type gate', () => {
     assert.deepEqual(
       NEW_PROJECTS.map((project) => project.id),
-      ['pure', 'browser', 'service-worker', 'node'],
+      ['pure', 'browser', 'service-worker', 'node', 'browser-test'],
     );
     assert.equal(new Set(PROJECTS.map((project) => project.config)).size, PROJECTS.length);
   });

@@ -1,0 +1,130 @@
+/**
+ * Running commands for a person (DATA §1–2): undo restores, within its few seconds and never over newer
+ * work; the mirror follows a changed setting; persistent storage is asked for at the first real save;
+ * errors are noted for diagnostics without content.
+ */
+
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { LOCAL_STORAGE_KEYS } from '../../contracts/canonical-identities.ts';
+import { RULES } from '../core/rules.ts';
+import { decodeStartupMirror } from '../domain/startup-mirror.ts';
+import { PROFILE_FORMAT, type ProfileEntry } from '../domain/profile.ts';
+import { StorageRefused, type Command } from '../domain/store.ts';
+import { instantText } from '../domain/time.ts';
+import { NOTE } from '../../tests/fixtures/kinds.ts';
+import { FakeBrowser, FakePersistence } from '../../tests/browser/fake-browser.ts';
+import { snapshot, withPerson, type Opened } from '../../tests/browser/setup.ts';
+import { setScale, setSetting } from './commands.ts';
+import { ErrorLog } from './diagnostics.ts';
+import { Session } from './session.ts';
+
+function sessionFor(opened: Opened, errors = new ErrorLog()): Session {
+  const profile: ProfileEntry = {
+    id: opened.profile,
+    kind: 'profile',
+    v: PROFILE_FORMAT.current,
+    at: instantText(opened.browser.clock.now),
+    name: 'Maa',
+  };
+  return new Session({ storage: opened.storage, person: opened.person, profile, now: () => opened.browser.clock.now, errors });
+}
+
+const addNote = (text: string): Command<string> => ({
+  name: 'add note',
+  run: async (tx) => Promise.resolve(tx.create(NOTE, { text }).id),
+});
+
+function mirrorTheme(browser: FakeBrowser): string | null {
+  const reading = decodeStartupMirror(browser.localStorage.getItem(LOCAL_STORAGE_KEYS.startupMirror));
+  return reading.status === 'read' ? reading.mirror.theme : null;
+}
+
+describe('undo', () => {
+  it('restores: adding then undoing leaves no trace of the content', async () => {
+    const opened = await withPerson();
+    const session = sessionFor(opened);
+    const before = await opened.person.read((tx) => tx.list(NOTE));
+    await session.run('Note added', addNote('one'));
+    assert.equal(session.undo.offer(opened.browser.clock.now)?.label, 'Note added');
+    assert.equal(await session.undoLast(), true);
+    const after = await opened.person.read((tx) => tx.list(NOTE));
+    assert.deepEqual(after, before);
+  });
+
+  it('restores a setting, and the mirror follows it both ways', async () => {
+    const opened = await withPerson();
+    const session = sessionFor(opened);
+    await session.run('Dark', setSetting('theme', 'dark'));
+    assert.equal(mirrorTheme(opened.browser), 'dark');
+    await session.undoLast();
+    assert.equal((await opened.person.read((tx) => tx.setting('theme')))?.value, 'auto');
+    assert.equal(mirrorTheme(opened.browser), 'auto');
+  });
+
+  it(`is offered for ${String(RULES.undoSeconds)} seconds, then the record itself is corrected instead`, async () => {
+    const opened = await withPerson();
+    const session = sessionFor(opened);
+    await session.run('Note added', addNote('one'));
+    opened.browser.clock.advance({ seconds: RULES.undoSeconds - 1 });
+    assert.notEqual(session.undo.offer(opened.browser.clock.now), null);
+    opened.browser.clock.advance({ seconds: 1 });
+    assert.equal(session.undo.offer(opened.browser.clock.now), null);
+    assert.equal(await session.undoLast(), false);
+    assert.equal((await opened.person.read((tx) => tx.list(NOTE))).entries.length, 1);
+  });
+
+  it('never overwrites newer work: undo is refused, and nothing changes, if the entry changed since', async () => {
+    const opened = await withPerson();
+    const session = sessionFor(opened);
+    const { result: id } = await session.run('Note added', addNote('one'));
+    const note = await opened.person.read((tx) => tx.get(NOTE, id));
+    assert.ok(note !== null);
+    await opened.person.write({ name: 'other tab edits', run: async (tx) => tx.replace(NOTE, note, { text: 'edited elsewhere' }) });
+    const before = await snapshot(opened.browser, opened.profile);
+    await assert.rejects(session.undoLast(), (error: unknown) => error instanceof StorageRefused && error.reason === 'stale');
+    assert.equal(await snapshot(opened.browser, opened.profile), before);
+  });
+
+  it('keeps the earlier offer when a command changed nothing', async () => {
+    const opened = await withPerson();
+    const session = sessionFor(opened);
+    await session.run('Dark', setSetting('theme', 'dark'));
+    await session.run('Dark again', setSetting('theme', 'dark'));
+    assert.equal(session.undo.offer(opened.browser.clock.now)?.label, 'Dark');
+  });
+});
+
+describe('a session', () => {
+  it('asks for persistent storage at the first real save, once', async () => {
+    const persistence = new FakePersistence(true);
+    const opened = await withPerson(undefined, new FakeBrowser({ persistence }));
+    const session = sessionFor(opened);
+    assert.equal(session.persistence, 'not-asked');
+    await session.run('Same', setSetting('lang', 'hi'));
+    assert.equal(persistence.asked, 0, 'a command that changed nothing is not a save');
+    await session.run('Note', addNote('one'));
+    await session.run('Note', addNote('two'));
+    assert.equal(persistence.asked, 1);
+    assert.equal(session.persistence, 'granted');
+  });
+
+  it('keeps the text size within the rules', async () => {
+    const opened = await withPerson();
+    const session = sessionFor(opened);
+    await session.run('Bigger', setScale(9));
+    assert.equal((await opened.person.read((tx) => tx.setting('scale')))?.value, RULES.textScaleMax);
+  });
+
+  it('notes a failed command for diagnostics, by its name and reason only, and passes the error on', async () => {
+    const opened = await withPerson();
+    const errors = new ErrorLog();
+    const session = sessionFor(opened, errors);
+    const secret = 'my private note '.repeat(20);
+    await assert.rejects(session.run('Note', addNote(secret)), StorageRefused);
+    const notes = errors.list();
+    assert.equal(notes.length, 1);
+    assert.deepEqual({ where: notes[0]?.where, name: notes[0]?.name, reason: notes[0]?.reason }, { where: 'add note', name: 'StorageRefused', reason: 'invalid' });
+    assert.ok(!JSON.stringify(notes).includes('private'));
+  });
+});

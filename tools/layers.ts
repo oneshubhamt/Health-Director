@@ -6,9 +6,11 @@
  * A layer may import the layers below it. `data` sits beside the others: only the entry (the
  * composition root) imports it, and wires it to `app` through ports. `contracts` may be read by
  * anyone; `content` is the library, whose types come from `domain`. Tests, tools and build scripts
- * may import anything; nothing in the app may import them, `legacy/`, or any package.
+ * may import anything; nothing in the app may import them or `legacy/`. A package reaches the app only
+ * as a declared runtime dependency, imported by the one file the inventory names for it.
  */
 
+import { RUNTIME_DEPENDENCIES } from '../contracts/dependency-inventory.ts';
 import type { Edge } from './projects.ts';
 import { TEST_FILE } from './repo.ts';
 
@@ -25,8 +27,11 @@ export type Layer =
   | 'tooling'
   | 'package';
 
-/** The composition roots: the files the build bundles. */
-export const ENTRIES = ['source/main.ts', 'source/boot.ts'] as const;
+/**
+ * The entry layer: the files the build bundles (the early boot script and the app's entry), the
+ * composition root the entry loads once Temporal is there, and the Temporal fallback.
+ */
+export const ENTRIES = ['source/main.ts', 'source/boot.ts', 'source/root.ts', 'source/temporal-fallback.ts'] as const;
 
 const DIRECTORY_LAYERS: readonly (readonly [string, Layer])[] = [
   ['contracts/', 'contracts'],
@@ -41,6 +46,25 @@ const DIRECTORY_LAYERS: readonly (readonly [string, Layer])[] = [
   ['tests/', 'tooling'],
   ['build/', 'tooling'],
 ];
+
+/** The package a file in `node_modules/` belongs to (`temporal-polyfill`, `@scope/name`), or `null`. */
+export function packageOf(file: string): string | null {
+  const at = file.lastIndexOf('node_modules/');
+  if (at === -1) return null;
+  const parts = file.slice(at + 'node_modules/'.length).split('/');
+  const [first, second] = parts;
+  if (first === undefined || first === '') return null;
+  return first.startsWith('@') && second !== undefined ? `${first}/${second}` : first;
+}
+
+/** Whether `from` is the one file allowed to import the runtime dependency that `to` is part of. */
+function isDeclaredRuntimeImport(from: string, to: string): boolean {
+  const name = packageOf(to);
+  if (name === null || !Object.hasOwn(RUNTIME_DEPENDENCIES, name)) return false;
+  return Object.entries(RUNTIME_DEPENDENCIES).some(
+    ([dependency, declared]) => dependency === name && declared.importedBy === from,
+  );
+}
 
 /** The layer a file belongs to, or `null` if it is in none (which is itself a fault). */
 export function layerOf(file: string): Layer | null {
@@ -99,7 +123,7 @@ export function findWrongArrows(edges: readonly Edge[]): Violation[] {
       violations.push({ ...edge, why: `${edge.from} is in no layer` });
     } else if (to === null) {
       violations.push({ ...edge, why: `${edge.to} is in no layer, so ${from} may not import it` });
-    } else if (from !== to && !MAY_IMPORT[from].includes(to)) {
+    } else if (from !== to && !MAY_IMPORT[from].includes(to) && !isDeclaredRuntimeImport(edge.from, edge.to)) {
       violations.push({ ...edge, why: `${from} may not import ${to}` });
     }
   }
@@ -117,7 +141,10 @@ const CLOCK_AND_CHANCE = [
   { pattern: /\bDate\.now\s*\(/u, what: 'reads the clock (Date.now)' },
   { pattern: /\bnew\s+Date\s*\(\s*\)/u, what: 'reads the clock (a Date with no arguments)' },
   { pattern: /(?<![\w.$])Date\s*\(\s*\)/u, what: 'reads the clock (Date called as a function)' },
+  { pattern: /\bTemporal\s*(?:\.\s*Now\b|\[\s*['"`]Now['"`]\s*\])/u, what: 'reads the clock (Temporal.Now)' },
+  { pattern: /\{[^}]*\bNow\b[^}]*\}\s*=\s*Temporal\b/u, what: 'reads the clock (Temporal.Now, destructured)' },
   { pattern: /\bMath\.random\s*\(/u, what: 'uses chance (Math.random)' },
+  { pattern: /\bcrypto\s*\.\s*(?:randomUUID|getRandomValues)\b/u, what: 'uses chance (crypto)' },
 ] as const;
 
 /** Reasons a pure file's text breaks purity. */

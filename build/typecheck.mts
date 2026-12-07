@@ -47,7 +47,7 @@ if (problems.length > 0) {
   process.exit(1);
 }
 
-// The four projects are independent, so the native compiler checks them side by side.
+// The five projects are independent, so the native compiler checks them side by side.
 const tsc = binPath('tsc');
 const results = await Promise.all(
   NEW_PROJECTS.map(async (project) => ({ project, result: await runAsync(tsc, ['-p', project.config]) })),

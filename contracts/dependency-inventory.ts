@@ -4,9 +4,10 @@
  * This file is the authority (BUILD §2). `package.json`, the lockfile and `.node-version` must match it
  * exactly, and the running tools must report these versions; tests and `build/toolchain.mts` check both.
  * Every package in the lockfile is accounted for here, the ones the direct dependencies bring
- * included, with its version and licence (Study Director's dependency assurance). Nothing here ships to
- * the browser: the app's only runtime code is its own, which a test checks against the bundler's own
- * list of inputs. Adding a dependency is the owner's decision (AGENTS.md, BUILD §3).
+ * included, with its version and licence (Study Director's dependency assurance). Only the runtime
+ * dependencies reach the browser, each only as a fallback chunk that loads where the browser lacks the
+ * feature, imported by the one file named here; a test checks this against the bundler's own list of
+ * inputs. Adding a dependency is the owner's decision (AGENTS.md, BUILD §3).
  */
 
 export interface Toolchain {
@@ -58,17 +59,61 @@ export const DEV_DEPENDENCIES = {
     why: 'Node 26 type declarations for the node compiler project (tools, build scripts and tests). Owner approved, 7 Dec 2026.',
     ships: false,
   },
+  'fake-indexeddb': {
+    version: '6.2.9',
+    licence: 'Apache-2.0',
+    why:
+      "An in-memory IndexedDB that follows the browser's rules, so the data layer's tests run in Node (BUILD §3). " +
+      'Owner approved (decision F), 7 Dec 2026.',
+    ships: false,
+  },
+  playwright: {
+    version: '1.63.0',
+    licence: 'Apache-2.0',
+    why:
+      'Drives Chromium for the browser tests and screenshots (decision F). Pinned to the release whose Chromium ' +
+      "build (1243) the cloud sessions already carry; GitHub's runner downloads the same build.",
+    ships: false,
+  },
 } as const satisfies Readonly<Record<string, DevDependency>>;
 
 export type DevDependencyName = keyof typeof DEV_DEPENDENCIES;
+
+export interface RuntimeDependency {
+  readonly version: string;
+  readonly licence: string;
+  readonly why: string;
+  /** How it reaches the browser: only as a fallback chunk, fetched where the browser lacks the feature. */
+  readonly ships: 'fallback';
+  /** The one first-party file allowed to import it (the dependency test holds every other file to none). */
+  readonly importedBy: string;
+}
+
+/**
+ * Runtime dependencies: code that can reach the browser. Each is a fallback, loaded only where the
+ * browser lacks what it provides, served from the app's own host, never a CDN.
+ */
+export const RUNTIME_DEPENDENCIES = {
+  'temporal-polyfill': {
+    version: '1.0.9',
+    licence: 'MIT',
+    why:
+      "Temporal for browsers that do not have it yet (older Safari on iPhone and iPad). The app uses Temporal for every date and time; this chunk loads only where it is missing. ISO calendar only. Owner's choice, 7 Dec 2026.",
+    ships: 'fallback',
+    importedBy: 'source/temporal-fallback.ts',
+  },
+} as const satisfies Readonly<Record<string, RuntimeDependency>>;
+
+export type RuntimeDependencyName = keyof typeof RUNTIME_DEPENDENCIES;
 
 export interface TransitiveDependency {
   readonly version: string;
   readonly licence: string;
   /** The direct dependency that brings it. */
-  readonly from: DevDependencyName;
+  readonly from: DevDependencyName | RuntimeDependencyName;
   readonly why: string;
-  readonly ships: false;
+  /** Whether any of its code reaches the browser (in its dependency's fallback chunk). */
+  readonly ships: boolean;
 }
 
 /** Packages a direct dependency brings with it. */
@@ -78,6 +123,27 @@ export const TRANSITIVE_DEPENDENCIES = {
     licence: 'MIT',
     from: '@types/node',
     why: "Type declarations that Node's own types refer to (fetch and web streams).",
+    ships: false,
+  },
+  'playwright-core': {
+    version: '1.63.0',
+    licence: 'Apache-2.0',
+    from: 'playwright',
+    why: "Playwright's engine: the browser protocol client that playwright wraps.",
+    ships: false,
+  },
+  'temporal-utils': {
+    version: '1.0.5',
+    licence: 'MIT',
+    from: 'temporal-polyfill',
+    why: "Small number and error-message helpers the polyfill's code imports; bundled into the fallback chunk with it.",
+    ships: true,
+  },
+  'temporal-spec': {
+    version: '1.0.1',
+    licence: 'Apache-2.0',
+    from: 'temporal-polyfill',
+    why: "Temporal's type declarations, which the polyfill's own types refer to. Types only: nothing of it is bundled.",
     ships: false,
   },
 } as const satisfies Readonly<Record<string, TransitiveDependency>>;
@@ -103,6 +169,3 @@ export const PLATFORM_BINARIES = [
   { prefix: '@oxlint-tsgolint/', from: 'oxlint-tsgolint', version: '7.0.2005', licence: 'MIT', count: 6 },
   { prefix: '@typescript/typescript-', from: 'typescript', version: '7.0.2', licence: 'Apache-2.0', count: 20 },
 ] as const satisfies readonly PlatformFamily[];
-
-/** Runtime dependencies: none. The browser receives only this repository's code. */
-export const RUNTIME_DEPENDENCIES = {} as const satisfies Readonly<Record<string, never>>;

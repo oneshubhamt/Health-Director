@@ -4,6 +4,50 @@ Kept by each session, at its end. Newest note first. The plan is in [PLAN.md](PL
 
 ## Now
 
+**Package 1.2 Data is done (7 Dec 2026),** on `working`. Its commit is the one that adds this note.
+
+*Proof:* `npm run check` passes on Node 26.12.1 and npm 12.2.1 in about 13 seconds, here and on GitHub:
+
+| Gate | Result |
+|---|---|
+| toolchain | every tool at its pinned version, now with `fake-indexeddb` 6.2.9 and `playwright` 1.63.0 |
+| typecheck | 120 TypeScript files admitted (99 new, 21 in `legacy/`); the five projects type-check |
+| lint | 99 files, type-aware, no findings |
+| test | 240 tests: 237 pass, and 3 budgets are to-do with the package that measures them (1.3, 1.5, 1.7) |
+| build | `dist/`: boot script 2,673 bytes inline (limit 3,000); the app 36,385 bytes; the Temporal fallback 58,052 bytes, in its own chunk |
+| budgets | the shell, now with the whole app in it, 13,754 bytes compressed of 150,000; one person's heavy year 3,852,511 bytes of 5,000,000 (77%) |
+| legacy:verify | the gym tracker's own checks, unchanged |
+
+*The promises, in Chromium* (`tests/browser/journeys.test.ts`, 15 journeys over the app as it ships and the real data layer, each in empty storage, failing on any page error):
+
+- **A write is whole or not at all:** a command's changes commit together and count once. A command that throws part-way, writes an invalid value, or waits on something outside its transaction leaves the database and the health marker exactly as they were (the last fails with the browser's `InvalidStateError`, and nothing is written). A stale copy from another tab is refused and changes nothing.
+- **Newer-format data is left untouched:** a newer note is held (not listed, refused when read) and kept byte for byte beside new writes. A database a newer version laid out opens read-only, and nothing is written to it. Settings in a newer format: the app starts without guessing and writes no mirror. A newer version's mirror is left as it is.
+- **The mirror is never read as the truth:** a mirror lying about the look and the person is overruled (the page shows Maa's dark, Hindi, larger page, names her, and the mirror is rewritten); an unreadable mirror is not a first run; a mirror alone names nobody.
+- **Undo restores** notes and a setting, and the mirror follows.
+- **Two tabs:** 24 saves raced from two tabs all land, each with a counter of its own, and the health marker ends on the last. A theme set in one tab shows in the app open in the other.
+- **Temporal:** native in Chromium, and the fallback is never fetched; with Temporal taken away, the fallback is fetched first and the app runs on it.
+
+*Each test fails for its bug* (checked by breaking the code, then restoring it): writes made as they come rather than gathered; the stale check removed; held data read as absent; the page left on the mirror's look; the mirror's profile kept on a first run; the fallback always or never loaded; Temporal used while the modules load (it fails at once, naming the error). Removing the Web Lock passed the journeys, because IndexedDB also serializes the writes, so a unit test now holds another tab's lock and shows a write waits behind it, writing nothing; without the lock it fails.
+
+*Screens:* the shell at 390, 820 and 1440 px, light and dark, on a first run; and after start-up for a person made through the real data layer (Maa: Hindi, dark, 1.375, on light and dark systems; Papa: English, light, on a dark system; Maa again under a lying light/English mirror). The page always followed the person's database. No console errors.
+
+*Built:*
+- `source/domain/`: the envelope with `rev`, the codecs, Temporal dates as text, the table of kinds (empty, with held entries), profiles, settings, device ids, markers, the change notice, and the ports between `app/` and `data/`;
+- `source/data/`: the device and person databases, the one write path (Web Lock, strict durability, gathered writes, base checks, observers, the change counter), notices between tabs, the startup mirror's repair, storage health, persistent storage;
+- `source/app/`: start-up (fail-closed), making a profile, the session with undo, the setting commands, diagnostics without content;
+- `source/root.ts`: the composition root, started by `main.ts` once Temporal is there;
+- the registry test of every storage name in use; the browser-test project; the fake browser for unit tests; the journeys; the CI step that installs Chromium.
+
+*Left for later packages, or to note:*
+- **Screens (1.3 on):** start-up says what it found (`data-start`), but the words for it come with the screens: first run and choosing a person (1.3); the plain lines for data the browser cleared, a database behind this device, held data ("update the app") and refused persistent storage; the Copy diagnostics button in More (1.6; `diagnosticsText` is ready, and takes the release string that 1.7's release identity supplies).
+- **Kinds:** none are real yet; the write path is proven on test kinds, and the person-year budget is measured with stand-ins. Each package's kinds re-measure it.
+- **Instants are stored as text** (`2026-12-07T05:30:00.000Z`), Temporal's own form, rather than PLAN §9's milliseconds; PLAN and DATA now say so. No real data exists yet, so this is free to change until someone starts using the app.
+- **For phase 2, a question for the owner:** DATA §1 writes quantities as `{ g: 300, as: { measure, count } }`, but its `Quantity` type is `{ base, unit, as? }`. One of them must change before the first quantity is stored.
+- **Corrected:** `fake-indexeddb` is Apache-2.0, not MIT as decision F first said; the inventory has it right.
+- **Real older Safari** (without Temporal) is for the owner's short list at the phase's end; Chromium with Temporal removed stands in for it here.
+
+**Next:** package 1.3.
+
 **GitHub Actions (7 Dec 2026):** on the owner's word, `.github/workflows/check.yml` runs `npm run check` on every push to `working`, after `npm ci` on Node from `.node-version`, and `npm audit` beside it. Its first run is the proof; see the Actions tab for this commit.
 
 **Package 1.1, follow-up (7 Dec 2026),** on `working` in commit `4540891`. On the owner's word, after reading Study Director's `ts-exp` code and Practice Desk's architecture test ([REFERENCES.md](REFERENCES.md)):
@@ -58,8 +102,8 @@ Kept by each session, at its end. Newest note first. The plan is in [PLAN.md](PL
 - negative probes for each gate.
 
 *Left for later packages, or to note:*
-- **1.2:** the mirror's writer and repair, storage health, the databases' layout versions and the kinds' format numbers (the ledger's `layouts` and `kinds` are empty), and the test that every store and key in use is listed. Tests of `data/` over `fake-indexeddb` will need IndexedDB's types, which the node project (Node's libraries, no DOM) lacks: either a test project with the DOM, or the DOM's types in the node project. `fake-indexeddb` and `playwright` (decision F) are not installed yet; they arrive with the code that uses them.
-- **Budgets still to measure:** one person's year of data (1.2), tap response (1.3), a year of facts (1.5), offline start (1.7).
+- **1.2:** the mirror's writer and repair, storage health, the databases' layout versions and the kinds' format numbers (the ledger's `layouts` and `kinds` are empty), and the test that every store and key in use is listed. Tests of `data/` over `fake-indexeddb` will need IndexedDB's types, which the node project (Node's libraries, no DOM) lacks: either a test project with the DOM, or the DOM's types in the node project. `fake-indexeddb` and `playwright` (decision F) are not installed yet; they arrive with the code that uses them. *(Built in package 1.2, with a fifth project, `browser-test`, for those tests.)*
+- **Budgets still to measure:** one person's year of data (1.2; *measured then*), tap response (1.3), a year of facts (1.5), offline start (1.7).
 - **Hindi:** the shell's one line, "नया ऐप बन रहा है।", awaits the owner's eye; package 1.3 replaces it. *(Approved by the owner later the same day.)*
 - **The layers:** `ui` reaches the library through `app`, not directly. If the art of 1.4–1.5 needs `ui/art` to read `content/`, that arrow is added in `tools/layers.ts` with its reason.
 - **Study Director's code** was not opened this session (adding the repository was refused), so the contracts and the boot script follow [REFERENCES.md](REFERENCES.md) and this folder's descriptions of it. *(Read later the same day, with the owner's permission; see the follow-up above.)*
@@ -87,13 +131,13 @@ Next was phase 1, starting with package 1.1.
 
 | E | **Sync readiness** ([DATA §2](DATA.md), "Ready for the sync engine"): per-kind sync declarations, a per-device change counter, a version vector on every record from format 1, write-path observers, the recovery marker | **Yes: ready from day one** (built in package 1.2) |
 
-| F | **Development-only test tools** (needed by package 1.2): `fake-indexeddb` (MIT), so storage is tested in Node against an in-memory IndexedDB that follows the browser's rules; `playwright` for browser journeys. Neither ships to the browser. | **Yes** (owner, 7 Dec) |
+| F | **Development-only test tools** (needed by package 1.2): `fake-indexeddb` (Apache-2.0; first written here as MIT), so storage is tested in Node against an in-memory IndexedDB that follows the browser's rules; `playwright` for browser journeys. Neither ships to the browser. | **Yes** (owner, 7 Dec) |
 | G | **The name under the home-screen icon** (needed by package 1.7): one name per web address, the same for everyone | **SwasthOS** (owner, 7 Dec): both the full name and the name under the icon. It replaces "Health Director" / "Health". |
 | H | **The Firebase project** (needed by package 1.7): the owner creates it and shares its project id; credentials never enter the repo | **Project id `swasthos`** (owner, 7 Dec), so the address is `swasthos.web.app`. It replaces `thehealth-director`. The owner creates the project; package 1.7 confirms the exact id before staging. |
 
 Later, at their own phases: typefaces (1.4, on real screens, after a reading test with your mother); your mother's digits and content, and your sister's exercises (phase 2); your own slots, foods and targets, and the deeper nutrient discussion (phase 3).
 
-Nothing blocks package 1.2. Sessions need Node 26.12.1 and npm 12.2.1 (`.node-version`); where Node 22 is the default, `nvm install 26.12.1`; if `npm -v` is not 12.2.1 (GitHub's build of Node 26.12.1 brings npm 11.20.0), `npm install --global npm@12.2.1` from outside the project; then `npm ci`.
+Nothing blocks package 1.3. Sessions need Node 26.12.1 and npm 12.2.1 (`.node-version`); where Node 22 is the default, `nvm install 26.12.1`; if `npm -v` is not 12.2.1 (GitHub's build of Node 26.12.1 brings npm 11.20.0), `npm install --global npm@12.2.1` from outside the project; then `npm ci`, and `npx playwright install --only-shell chromium` for the browser journeys.
 
 ## 1. Phases
 
@@ -117,7 +161,7 @@ Each package is one session's work. To start one, write: "Build package 1.N of d
 | Package | Builds | Read first | Done when |
 |---|---|---|---|
 | **1.1 Ground** (done, 7 Dec) | Today's app moved to `legacy/` (approved). The new layout ([BUILD §1](BUILD.md)). The pinned toolchain (Node 26.12.1, npm 12.2.1, TypeScript 7.0.2, oxlint, esbuild) with one compiler project per environment ([BUILD §2](BUILD.md)). `contracts/`. The early boot script. The dependency-direction test. `core/rules.ts`. The typed English/Hindi word list, with the Simple word-limit check. The budget tests' harness. | BUILD | `npm run check` passes on an empty app shell; a wrong import arrow fails the test |
-| **1.2 Data** | The table of kinds with codecs and format numbers. The IndexedDB device and per-person databases. The one write path. Web Locks and `BroadcastChannel`. The `localStorage` startup mirror and storage health. `navigator.storage.persist()`. The registry of storage names. Simple undo. Sync readiness ([DATA §2](DATA.md)): per-kind sync declarations, the per-device change counter, a `rev` vector on every record and fact, write-path observers, and the recovery marker. Copy diagnostics. | DATA | Unit and browser tests: a write is whole or not at all; newer-format data is left untouched; the mirror is never read as the truth; undo restores |
+| **1.2 Data** (done, 7 Dec) | The table of kinds with codecs and format numbers. The IndexedDB device and per-person databases. The one write path. Web Locks and `BroadcastChannel`. The `localStorage` startup mirror and storage health. `navigator.storage.persist()`. The registry of storage names. Simple undo. Sync readiness ([DATA §2](DATA.md)): per-kind sync declarations, the per-device change counter, a `rev` vector on every record and fact, write-path observers, and the recovery marker. Copy diagnostics. | DATA | Unit and browser tests: a write is whole or not at all; newer-format data is left untouched; the mirror is never read as the truth; undo restores |
 | **1.3 Shell and presentations** | The router. Registries of places and Today sections. The Gym, Everything and Simple presets. First run (language, who it is for). Settings basics. The start-up capability check. | PLAN §5 | Each preset opens its own screens; first run works by touch and keyboard |
 | **1.4 Design kit** | Colour roles (light and dark), type, spacing and motion tokens. Self-hosted fonts. Components. SVG charts (line, bar, spark, ring, band, heatmap, week strip). The development-only kit gallery. | PLAN §12, §13 | The gallery shows every component in both themes and at the Simple scale; contrast checks pass |
 | **1.5 Training core** | Today's training logic moved into `core/training` with its tests (agg, target, sug, streak, e1, standards, DOTS, plates, quick log). The roughly 90-exercise library as content. The muscle art in `ui/art`. | BUILD §4 | The existing behaviour tests pass against the new modules |

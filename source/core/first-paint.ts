@@ -7,6 +7,7 @@
  */
 
 import type { Language, PresentationId, Theme } from '../domain/choices.ts';
+import type { SettingValues } from '../domain/settings.ts';
 import type { ProfileId } from '../domain/profile-id.ts';
 import type { MirrorReading, MirrorStatus } from '../domain/startup-mirror.ts';
 import { RULES } from './rules.ts';
@@ -55,5 +56,20 @@ export function planFirstPaint(reading: MirrorReading): FirstPaint {
     presentation: mirror.presentation,
     profileScope: mirror.profile,
     mirror: 'read',
+  };
+}
+
+/**
+ * The page as the truth says it should look: the person's settings, read from their database, and the
+ * active profile. Start-up applies it over the first paint, which came from the mirror.
+ */
+export function paintFromSettings(settings: SettingValues, profile: ProfileId, mirror: MirrorStatus): FirstPaint {
+  return {
+    lang: settings.lang,
+    theme: settings.theme,
+    scale: clampScale(settings.scale),
+    presentation: settings.presentation,
+    profileScope: profile,
+    mirror,
   };
 }

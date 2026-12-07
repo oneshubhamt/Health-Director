@@ -1,10 +1,19 @@
 /**
- * Reads the startup mirror from localStorage (DATA §2). The data layer is the only code that
- * touches storage. Package 1.2 adds writing and repairing the mirror from IndexedDB.
+ * The startup mirror in localStorage (DATA §2): read by the early boot script for the first paint, and
+ * repaired from IndexedDB by the app. It is never read as the truth: the app's start-up reads the
+ * person's settings from their database and writes the mirror from them, and nothing else in the app
+ * reads it (a test holds the list of its readers).
  */
 
 import { LOCAL_STORAGE_KEYS } from '../../contracts/canonical-identities.ts';
-import { decodeStartupMirror, type MirrorReading } from '../domain/startup-mirror.ts';
+import type { MirrorRepair } from '../domain/store.ts';
+import {
+  decodeStartupMirror,
+  encodeStartupMirror,
+  type MirrorReading,
+  type StartupMirror,
+} from '../domain/startup-mirror.ts';
+import type { LocalStore } from './environment.ts';
 
 export type ReadItem = (key: string) => string | null;
 
@@ -24,4 +33,23 @@ export function readStartupMirror(readItem: ReadItem = readFromLocalStorage): Mi
     return { status: 'unavailable' };
   }
   return decodeStartupMirror(raw);
+}
+
+/**
+ * Writes the mirror from the truth, if what is stored differs. A mirror written by a newer version is
+ * left untouched (the newer version will repair it), and storage that cannot be reached is no error:
+ * the mirror only spares the first paint a flash.
+ */
+export function repairStartupMirror(mirror: StartupMirror, store: LocalStore | null): MirrorRepair {
+  if (store === null) return 'unavailable';
+  const text = encodeStartupMirror(mirror);
+  try {
+    const stored = store.getItem(LOCAL_STORAGE_KEYS.startupMirror);
+    if (stored === text) return 'kept';
+    if (decodeStartupMirror(stored).status === 'newer') return 'held-newer';
+    store.setItem(LOCAL_STORAGE_KEYS.startupMirror, text);
+    return 'written';
+  } catch {
+    return 'unavailable';
+  }
 }

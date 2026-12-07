@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { MAY_IMPORT, findClockAndChance, findWrongArrows, layerOf, type Layer } from './layers.ts';
+import { MAY_IMPORT, findClockAndChance, findWrongArrows, layerOf, packageOf, type Layer } from './layers.ts';
 
 /** The layers of the app itself, as opposed to tooling and packages. */
 const APP_LAYERS = ['contracts', 'domain', 'content', 'core', 'data', 'app', 'ui', 'worker', 'entry'] as const satisfies readonly Layer[];
@@ -86,6 +86,23 @@ describe('layers', () => {
     assert.deepEqual(findWrongArrows(tooling), []);
   });
 
+  it('lets a declared runtime dependency in only through the one file the inventory names', () => {
+    const polyfill = 'node_modules/temporal-polyfill/global.esm.js';
+    assert.deepEqual(findWrongArrows([arrow('source/temporal-fallback.ts', polyfill)]), []);
+    for (const from of ['source/main.ts', 'source/root.ts', FILES.ui, FILES.data, FILES.core]) {
+      assert.equal(findWrongArrows([arrow(from, polyfill)]).length, 1, from);
+    }
+    // The named file may still import no other package.
+    assert.equal(findWrongArrows([arrow('source/temporal-fallback.ts', 'node_modules/esbuild/lib/main.d.ts')]).length, 1);
+  });
+
+  it('names the package a file belongs to', () => {
+    assert.equal(packageOf('node_modules/temporal-polyfill/global.esm.js'), 'temporal-polyfill');
+    assert.equal(packageOf('node_modules/@types/node/fs.d.ts'), '@types/node');
+    assert.equal(packageOf('node_modules/a/node_modules/b/index.js'), 'b');
+    assert.equal(packageOf('source/main.ts'), null);
+  });
+
   it('points one way: no app layer can reach itself again through what it may import', () => {
     for (const start of APP_LAYERS) {
       const seen = new Set<Layer>();
@@ -102,7 +119,18 @@ describe('layers', () => {
 
 describe('the clock and chance', () => {
   it('finds reading the clock and using chance', () => {
-    for (const text of ['Date.now()', 'const d = new Date();', 'String(Date())', 'Math.random() < 0.5', 'Date.now ()']) {
+    for (const text of [
+      'Date.now()',
+      'const d = new Date();',
+      'String(Date())',
+      'Math.random() < 0.5',
+      'Date.now ()',
+      'Temporal.Now.instant()',
+      'const { Now } = Temporal;',
+      "Temporal['Now'].instant()",
+      'Temporal . Now',
+      'crypto.randomUUID()',
+    ]) {
       assert.ok(findClockAndChance(text).length > 0, text);
     }
   });
@@ -117,6 +145,9 @@ describe('the clock and chance', () => {
       'updateDate()',
       'x.Date()',
       'random()',
+      "Temporal.PlainDate.from('2026-12-07')",
+      'Temporal.Instant.fromEpochMilliseconds(0)',
+      'NowPlaying',
     ]) {
       assert.deepEqual(findClockAndChance(text), [], text);
     }

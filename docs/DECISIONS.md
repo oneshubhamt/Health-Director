@@ -65,6 +65,11 @@ Newest last. Reversals are marked.
 | 7 Dec 2026 | The owner allows sessions to read all of the owner's repositories and branches that they can reach. Package 1.1 read Study Director's `ts-exp` code and Practice Desk's architecture test ([REFERENCES.md](REFERENCES.md)). |
 | 7 Dec 2026 | **GitHub Actions runs `npm run check` on every push to `working`** (owner), with `npm audit` as a second job; GitHub Actions is used wherever it is sensible. The actions are pinned to full commits. |
 | 7 Dec 2026 | Sessions may read any repository a document refers to, on any branch, read-only (owner): Study Director, Practice Director, Practice Desk, Revision Director, Calendar, Ayana (branch `funny-shannon-2`). |
+| 7 Dec 2026 | **Temporal for every date and time** (owner). Reverses "No built-in `Temporal` dates" of the same day: Safari is about to ship it, and the owner prefers it. Days, instants and time zones are Temporal values, stored as text (a day `2026-12-07`; an instant in UTC to the millisecond, `2026-12-07T05:30:00.000Z`, rather than PLAN §9's milliseconds). |
+| 7 Dec 2026 | **A fallback for browsers without Temporal** (owner's choice among the options): `temporal-polyfill` 1.0.9 (MIT), so older Safari on iPhone and iPad can run the app. It is the app's one runtime dependency, fetched only where Temporal is missing, as a chunk of its own outside the app shell ([BUILD §2](BUILD.md)). |
+| 7 Dec 2026 | Package 1.2: a fifth compiler project, **`browser-test`** (ES2022, Temporal, DOM and Node), for the tests that run browser code from Node: those of `data/`, `app/` and `ui/`, the fake browser, and the journeys in Chromium. The node project keeps no DOM, so tooling cannot reach for it. |
+| 7 Dec 2026 | Package 1.2: **the table of kinds ships empty**; each kind arrives with the package that uses it. The write path is proven on kinds that exist only in tests. Profiles and settings, which have stores of their own, are declared on their own. |
+| 7 Dec 2026 | Package 1.2: **device ids** take Study Director's form, `inst_<type>_<browser>_<first use>_<random>`, kept in the device's database. **Undo** lasts eight seconds (`RULES.undoSeconds`), as in Practice Director's rules (§12). |
 
 ### Open
 

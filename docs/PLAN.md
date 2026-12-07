@@ -206,7 +206,7 @@ Her screen is one scrolling day of cards in time order. The card that is due now
 - **Occurrences:** each day's instance of a plan item has a fixed key: `item id : day : slot`. Recording it, moving it to the evening, or marking it "not today" all refer to that key. It is right from day one because it shapes stored data.
 - **What is due, kept or "not today"** is worked out from the rules and the facts, never stored.
 - **The day runs from 04:00 to 04:00,** so a late dinner counts on the right day. The time zone is a setting filled in from the device.
-- **Dates:** days are `YYYY-MM-DD` strings, times `HH:MM`, instants milliseconds. Arithmetic uses `Intl` and small helpers, not built-in `Temporal`.
+- **Dates:** days are `YYYY-MM-DD` strings, times `HH:MM`, instants UTC text to the millisecond (`2026-12-07T05:30:00.000Z`). Arithmetic uses `Temporal` (owner, 7 Dec 2026), filled in where a browser lacks it ([BUILD §2](BUILD.md)).
 
 ## 10. Exercises, the library and SVG art
 

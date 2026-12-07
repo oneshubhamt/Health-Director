@@ -30,6 +30,16 @@ export interface BuiltFile {
   readonly bytes: number;
 }
 
+/** One JavaScript file of the app, and the source files the bundler put into it. */
+export interface BuiltChunk {
+  /** Relative to the output directory. */
+  readonly path: string;
+  /** Relative to the root; a package's files are under `node_modules/`. */
+  readonly inputs: readonly string[];
+  /** Whether the page needs it before the app can show (the entry and its static imports). */
+  readonly inShell: boolean;
+}
+
 export interface BuildResult {
   readonly outDir: string;
   /** The page, relative to the output directory. */
@@ -45,6 +55,8 @@ export interface BuildResult {
    * the root, from the bundler's own record. A package would show here as a path in `node_modules/`.
    */
   readonly inputs: readonly string[];
+  /** The app's JavaScript files, each with what it holds. */
+  readonly chunks: readonly BuiltChunk[];
 }
 
 function invariant(condition: boolean, message: string): asserts condition {
@@ -195,6 +207,14 @@ export async function buildApp({ root = ROOT, outDir }: BuildOptions): Promise<B
     .sort()
     .map((file) => ({ path: file, bytes: fs.statSync(path.join(out, file)).size }));
   const shellFiles = ['index.html', stylesheet, ...staticClosure(result.metafile, entryOutput).map(fromOut)];
+  const chunks = Object.entries(result.metafile.outputs)
+    .filter(([output]) => output.endsWith('.js'))
+    .map(([output, details]) => ({
+      path: fromOut(output),
+      inputs: Object.keys(details.inputs).sort(),
+      inShell: shellFiles.includes(fromOut(output)),
+    }))
+    .sort((a, b) => (a.path < b.path ? -1 : 1));
 
   return {
     outDir: out,
@@ -205,5 +225,6 @@ export async function buildApp({ root = ROOT, outDir }: BuildOptions): Promise<B
     files,
     bootBytes: Buffer.byteLength(boot, 'utf8'),
     inputs: [...new Set([...bootInputs, ...Object.keys(result.metafile.inputs)])].sort(),
+    chunks,
   };
 }

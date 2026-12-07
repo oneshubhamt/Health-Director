@@ -9,6 +9,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { PERFORMANCE_BUDGETS, type Budget, type BudgetId } from '../contracts/performance-budgets.ts';
+import { makeDeviceId } from '../source/domain/device-id.ts';
+import { stampRev } from '../source/domain/envelope.ts';
+import { readKind, type AnyKind } from '../source/domain/kinds.ts';
+import { dayText, instantText } from '../source/domain/time.ts';
+import { NOTE, TALLY } from '../tests/fixtures/kinds.ts';
+import { Seeded } from '../tests/fixtures/random.ts';
 import { buildApp } from './build-app.ts';
 import { makeScratchDir } from './repo.ts';
 
@@ -27,6 +33,64 @@ export async function measureShellCompressed(): Promise<number> {
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
   }
+}
+
+/** A heavy year for one person (BUILD §3's "one person's data after a year"). */
+export const HEAVY_YEAR = { days: 366, factsPerDay: 30, records: 400, settings: 5 } as const;
+
+function uuidFrom(random: Seeded): string {
+  const hex = (count: number): string => Array.from({ length: count }, () => random.int(0, 15).toString(16)).join('');
+  return `${hex(8)}-${hex(4)}-4${hex(3)}-${random.pick(['8', '9', 'a', 'b'])}${hex(3)}-${hex(12)}`;
+}
+
+/** The bytes one stored entry costs: its value as JSON, and the keys of the indexes that hold it. */
+function storedBytes(kind: AnyKind, raw: Readonly<Record<string, unknown>>, indexKeys: readonly string[]): number {
+  const reading = readKind(kind, raw);
+  if (reading.status !== 'read') throw new Error(`The stand-in ${kind.kind} does not pass its codec.`);
+  const keys = indexKeys.reduce((sum, key) => sum + Buffer.byteLength(key, 'utf8'), 0);
+  return Buffer.byteLength(JSON.stringify(reading.entry), 'utf8') + keys;
+}
+
+/**
+ * One person's data after a heavy year, as the write path stores it: every entry built with its full
+ * envelope (a version 4 id, a moment, a version vector keyed by a real-length device id, a fact's day)
+ * and checked by its kind's codec, measured as JSON, with the keys of the indexes that hold it. The
+ * kinds are stand-ins (the real ones arrive with packages 1.5–1.6 and phase 2), sized like them: each
+ * fact keeps an occurrence (`<item id>:<day>:<slot>`), each record has a hundred characters of text.
+ */
+export function measurePersonYear(): Promise<number> {
+  const random = new Seeded(2026);
+  const start = Temporal.Instant.from('2026-01-01T00:30:00Z');
+  const device = makeDeviceId({ type: 'android', browser: 'chrome' }, start, '0a1b2c3d');
+  let bytes = 0;
+  let counter = 1;
+  for (let index = 0; index < HEAVY_YEAR.records; index += 1) {
+    counter += 1;
+    const at = start.add({ minutes: index * 7 });
+    const raw = { id: uuidFrom(random), kind: NOTE.kind, v: 1, at: instantText(at), rev: stampRev(null, device, counter), text: random.text(100, 100) };
+    bytes += storedBytes(NOTE, raw, [NOTE.kind]);
+  }
+  for (let day = 0; day < HEAVY_YEAR.days; day += 1) {
+    counter += 1;
+    for (let fact = 0; fact < HEAVY_YEAR.factsPerDay; fact += 1) {
+      const at = start.add({ hours: day * 24, minutes: fact * 20 });
+      const dayKey = dayText(at.toZonedDateTimeISO('Asia/Kolkata').toPlainDate());
+      const occ = `${uuidFrom(random)}:${dayKey}:dinner`;
+      const raw = {
+        id: uuidFrom(random),
+        kind: TALLY.kind,
+        v: 1,
+        at: instantText(at),
+        rev: stampRev(null, device, counter),
+        day: dayKey,
+        count: random.int(0, 1000),
+        occ,
+      };
+      bytes += storedBytes(TALLY, raw, [dayKey, `${TALLY.kind}${dayKey}`, occ]);
+    }
+  }
+  bytes += HEAVY_YEAR.settings * 200;
+  return Promise.resolve(bytes);
 }
 
 export const MEASUREMENTS: { readonly [K in BudgetId]: Measurement } = {
@@ -53,9 +117,12 @@ export const MEASUREMENTS: { readonly [K in BudgetId]: Measurement } = {
     measure: measureShellCompressed,
   },
   personYear: {
-    status: 'pending',
-    until: '1.2',
-    why: "Needs the table of kinds and codecs (1.2): a year of one person's records and facts, encoded as stored.",
+    status: 'measured',
+    how:
+      `A heavy year: ${String(HEAVY_YEAR.factsPerDay)} facts a day for ${String(HEAVY_YEAR.days)} days, each keeping an occurrence, and ` +
+      `${String(HEAVY_YEAR.records)} records, built with the full envelope and checked by their kinds' codecs, as JSON with their index keys. ` +
+      'Stand-in kinds until the real ones arrive (1.5–1.6, phase 2), which re-measure it.',
+    measure: measurePersonYear,
   },
 };
 

@@ -7,7 +7,7 @@
  * version is left untouched.
  */
 
-import { FORMAT_LEDGER } from '../../contracts/format-ledger.ts';
+import { STARTUP_MIRROR_FORMAT_ENTRY } from '../../contracts/format-ledger.ts';
 import { PRODUCTION_LIMITS } from '../../contracts/production-limits.ts';
 import {
   LANGUAGES,
@@ -21,7 +21,7 @@ import {
 import { isProfileId, type ProfileId } from './profile-id.ts';
 
 /** The format this version writes and reads, from the format ledger. */
-export const STARTUP_MIRROR_FORMAT = FORMAT_LEDGER.startupMirror.current;
+export const STARTUP_MIRROR_FORMAT = STARTUP_MIRROR_FORMAT_ENTRY.current;
 
 export interface StartupMirror {
   readonly v: typeof STARTUP_MIRROR_FORMAT;

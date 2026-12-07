@@ -19,11 +19,15 @@ Every record and fact carries:
 
 | Field | Holds |
 |---|---|
-| `id` | from `crypto.randomUUID()` |
+| `id` | from `crypto.randomUUID()`; a setting's id is its key |
 | `kind` | which kind it is |
 | `v` | its format number |
 | `at` | when it changed (records) or happened (facts) |
+| `rev` | the version vector: for each device that changed it, that device's change counter at the time (§2, "Ready for the sync engine") |
+| `day` | facts only: the day it counts on, for the day indexes |
 | the kind's fields | its own data |
+
+Dates and times are Temporal values (owner, 7 Dec 2026), stored as text: `at` is an instant in UTC to the millisecond (`2026-12-07T05:30:00.000Z`), `day` a calendar date (`2026-12-07`). Built in package 1.2: `source/domain/envelope.ts`, `kinds.ts` and `time.ts`.
 
 ### References and quantities
 
@@ -37,9 +41,11 @@ Every record and fact carries:
 
 Every kind is declared once in `domain/`, with its fields, its codec (checked on every read and write) and its format number. Data in a format this version can't read is left untouched and never written over. The app says to update.
 
+The table (`KINDS` in `source/domain/kinds.ts`) starts empty in package 1.2: each kind arrives with the package that uses it, and the write path is proven on kinds that exist only in tests. Profiles and settings are declared on their own (`profile.ts`, `settings.ts`), since they live in their own stores.
+
 ### Undo
 
-The last command's inverse is held in memory for a few seconds ("Undo" at the foot of the screen). After that, the record itself can be edited.
+The last command's inverse is held in memory for a few seconds (`RULES.undoSeconds`, eight, as in Practice Director; "Undo" at the foot of the screen). After that, the record itself can be edited. Undo checks that each entry is still as the command left it, so it never overwrites newer work, and it is a change like any other: the entries it restores get a new `rev`.
 
 ```ts
 type Text     = { en: string; hi?: string };
@@ -62,14 +68,16 @@ type Fact     = { occ?: string; what?: string; other?: Text; amount?: Quantity;
 
 | Database | Stores | Holds |
 |---|---|---|
-| `swasthos` (one per device) | `profiles`, `device` | The profile list, the active profile, the device id |
+| `swasthos` (one per device) | `profiles`, `device` | The profile list; in `device`, the device marker (this device's id) and the active profile |
 | `swasthos~<profile scope>` (one per person) | `records` | Records. Index: kind |
 | | `facts` | Facts. Indexes: day; kind and day; occurrence key |
 | | `settings` | One entry per setting |
-| | `meta` | The database format and this device's markers |
+| | `meta` | The library marker (whose database this is: the profile id) and this device's change counter |
+
+The **device id** takes Study Director's form, `inst_<type>_<browser>_<first use>_<random>` (for example `inst_iphone_safari_mj8w2k1c_3f9c2b1e`), so any device can be named ("iPhone · Safari") from its id alone. It is made once, in the upgrade that creates the device's database. A database's layout version (each starts at 1) is separate from its kinds' format numbers; both are in `contracts/format-ledger.ts`.
 
 - **One write path:** a command reads, decides and writes in one transaction, whole or not at all, with every value checked by its kind's codec. Screens never touch the database.
-- **Tabs:** writes are serialised with Web Locks, and other tabs are told of changes over `BroadcastChannel`, so two tabs never interleave half a write.
+- **Tabs:** writes are serialised with Web Locks (`swasthos` for the device's database, `swasthos~<profile id>` for a person's), and other tabs are told of changes over `BroadcastChannel` (`swasthos.changes`), so two tabs never interleave half a write. The lock is held until the write's storage-health marker and notice are out, so another tab's write cannot come between a commit and its marker.
 - **Persistent storage** is requested (`navigator.storage.persist()`) at the first real save. If refused, one plain line explains it.
 - **Durable writes** of records, facts and settings ask for `durability: 'strict'` (as Revision Director does); high-frequency operational state uses the browser default.
 - **A change clock (epoch)** in `meta`, raised by one in every committed write. It is the basis for "this needs a backup" later (Study Director), and costs one integer now.
@@ -105,7 +113,7 @@ Deletion records and the to-send list themselves come with sync. Until then, dat
 | **This device only** | `swasthos.device-only` | Hints seen, permissions asked |
 | **Storage health** | `swasthos.storage-health` | When data was last saved here. If IndexedDB is later found empty while this says data existed, the app says plainly that the browser cleared it. Until backups exist ([PLAN §14](PLAN.md)), there is nothing to restore from, and plans written by family come back from the app itself. |
 
-**Every place data lives is listed once** in a registry, and a test fails on any store or key used without being listed. The names are in `contracts/canonical-identities.ts`, which is the authority; every one begins with `swasthos` (owner, 7 Dec 2026).
+**Every place data lives is listed once** in a registry, and a test fails on any store or key used without being listed (`tests/storage-registry.test.ts`). The names, with the stores, indexes, channel and locks, are in `contracts/canonical-identities.ts`, which is the authority; every one begins with `swasthos` (owner, 7 Dec 2026).
 
 ## 3. Where everything lives
 

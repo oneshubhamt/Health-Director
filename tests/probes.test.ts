@@ -113,7 +113,7 @@ function assertCaught(faults: readonly Fault[], found: ReadonlyMap<string, Reado
 // ── The type gate ─────────────────────────────────────────────────────────────────────────────
 
 /** The projects probed: every project the type gate checks (a test below holds the two lists together). */
-const PROBED = ['pure', 'browser', 'service-worker', 'node'] as const satisfies readonly ProjectId[];
+const PROBED = ['pure', 'browser', 'service-worker', 'node', 'browser-test'] as const satisfies readonly ProjectId[];
 type Probed = (typeof PROBED)[number];
 
 const NODE_GLOBAL: Fault = { file: 'node.ts', text: 'export const cwd = process.cwd();\n', expect: 'TS2591' };
@@ -159,6 +159,10 @@ const TYPE_FAULTS: Readonly<Record<Probed, readonly Fault[]>> = {
   ],
   'service-worker': [SCREEN, NODE_GLOBAL],
   node: [SCREEN],
+  'browser-test': [
+    { file: 'worker-only.ts', text: 'export const clients = self.clients;\n', expect: 'TS2339' },
+    { file: 'newer-library.ts', text: 'export const sorted = [3, 1, 2].toSorted();\n', expect: 'TS2550' },
+  ],
 };
 
 const CLEAN: Readonly<Record<Probed, Files>> = {
@@ -170,6 +174,7 @@ const CLEAN: Readonly<Record<Probed, Files>> = {
       'export function add(a: number, b: number): number {',
       '  return a + b;',
       '}',
+      "export const day: string = Temporal.PlainDate.from('2026-12-07').add({ days: 1 }).toString();",
       'export async function later(): Promise<number> {',
       '  const value = await Promise.resolve(1);',
       '  return value;',
@@ -199,6 +204,18 @@ const CLEAN: Readonly<Record<Probed, Files>> = {
   node: {
     'clean.ts': [
       "import fs from 'node:fs';",
+      'export async function read(file: string): Promise<string> {',
+      "  const text = await fs.promises.readFile(file, 'utf8');",
+      '  return text;',
+      '}',
+      '',
+    ].join('\n'),
+  },
+  'browser-test': {
+    'clean.ts': [
+      "import fs from 'node:fs';",
+      'export const title: string = document.title;',
+      "export const day: string = Temporal.PlainDate.from('2026-12-07').toString();",
       'export async function read(file: string): Promise<string> {',
       "  const text = await fs.promises.readFile(file, 'utf8');",
       '  return text;',
@@ -255,6 +272,15 @@ const LINT_FAULTS: Readonly<Record<Probed, readonly Fault[]>> = {
   node: [
     {
       file: 'floating.ts',
+      text: "import fs from 'node:fs';\nexport function read(): void {\n  fs.promises.readFile('x');\n}\n",
+      expect: FLOATING,
+    },
+  ],
+  // The browser tests run in Node and drive a page, so they need both kinds of types.
+  'browser-test': [
+    { file: 'floating-page.ts', text: 'export function ask(): void {\n  navigator.storage.persist();\n}\n', expect: FLOATING },
+    {
+      file: 'floating-node.ts',
       text: "import fs from 'node:fs';\nexport function read(): void {\n  fs.promises.readFile('x');\n}\n",
       expect: FLOATING,
     },

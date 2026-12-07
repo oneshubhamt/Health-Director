@@ -33,11 +33,16 @@
   "devDependencies": {
     "@types/node": "26.6.11",
     "esbuild": "0.25.12",
+    "fake-indexeddb": "6.2.9",
     "oxlint": "1.89.0",
     "oxlint-tsgolint": "7.0.2005",
+    "playwright": "1.63.0",
     "typescript": "7.0.2"
   },
   "allowScripts": {
     "esbuild": false
+  },
+  "dependencies": {
+    "temporal-polyfill": "1.0.9"
   }
 }

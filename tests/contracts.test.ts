@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { DATABASES, LOCAL_STORAGE_KEYS } from '../contracts/canonical-identities.ts';
+import { CHANNELS, DATABASES, INDEXES, LOCAL_STORAGE_KEYS, LOCKS, STORE_LAYOUTS, STORES } from '../contracts/canonical-identities.ts';
 import { DATA_ARCHITECTURE } from '../contracts/data-architecture.ts';
 import {
   DEV_DEPENDENCIES,
@@ -43,6 +43,19 @@ const lockfile = readJson('package-lock.json');
 const expectedVersions = Object.fromEntries(
   Object.entries(DEV_DEPENDENCIES).map(([name, dependency]) => [name, dependency.version]),
 );
+const expectedRuntimeVersions = Object.fromEntries(
+  Object.entries(RUNTIME_DEPENDENCIES).map(([name, dependency]) => [name, dependency.version]),
+);
+const DIRECT = { ...DEV_DEPENDENCIES, ...RUNTIME_DEPENDENCIES };
+
+/** Whether a package is there for development only: a dev dependency, or brought by one. */
+function isDevelopmentOnly(name: string): boolean {
+  if (Object.hasOwn(DEV_DEPENDENCIES, name)) return true;
+  if (Object.hasOwn(RUNTIME_DEPENDENCIES, name)) return false;
+  const brought = Object.entries(TRANSITIVE_DEPENDENCIES).find(([transitive]) => transitive === name);
+  if (brought !== undefined) return Object.hasOwn(DEV_DEPENDENCIES, brought[1].from);
+  return true;
+}
 
 /** Every package the lockfile installs, by name. */
 const lockedField = at(lockfile, 'packages');
@@ -57,10 +70,14 @@ describe('the dependency inventory', () => {
     assert.deepEqual(at(packageJson, 'devDependencies'), expectedVersions);
   });
 
-  it('has no runtime dependencies, so nothing but our own code reaches the browser', () => {
-    assert.deepEqual(RUNTIME_DEPENDENCIES, {});
-    for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies', 'bundleDependencies']) {
+  it('matches package.json exactly: the runtime dependencies, each a fallback imported by one named file', () => {
+    assert.deepEqual(at(packageJson, 'dependencies'), expectedRuntimeVersions);
+    for (const field of ['optionalDependencies', 'peerDependencies', 'bundleDependencies']) {
       assert.equal(at(packageJson, field), undefined, `package.json has no ${field}`);
+    }
+    for (const [name, dependency] of Object.entries(RUNTIME_DEPENDENCIES)) {
+      assert.equal(dependency.ships, 'fallback', name);
+      assert.ok(fs.existsSync(path.join(ROOT, dependency.importedBy)), `${name} is imported by ${dependency.importedBy}`);
     }
   });
 
@@ -76,32 +93,41 @@ describe('the dependency inventory', () => {
 
   it('matches the lockfile: each dependency locked at its version, under the licence recorded here', () => {
     assert.deepEqual(at(lockfile, 'packages', '', 'devDependencies'), expectedVersions);
-    for (const [name, dependency] of Object.entries(DEV_DEPENDENCIES)) {
+    assert.deepEqual(at(lockfile, 'packages', '', 'dependencies'), expectedRuntimeVersions);
+    for (const [name, dependency] of Object.entries(DIRECT)) {
       const locked = at(lockfile, 'packages', `node_modules/${name}`);
       assert.equal(at(locked, 'version'), dependency.version, `${name} version`);
       assert.equal(at(locked, 'license'), dependency.licence, `${name} licence`);
-      assert.equal(at(locked, 'dev'), true, `${name} is a development dependency`);
+      assert.equal(at(locked, 'dev'), isDevelopmentOnly(name) ? true : undefined, `${name} is development-only, or not`);
     }
   });
 
   it('gives every dependency its reason', () => {
-    for (const [name, dependency] of Object.entries({ ...DEV_DEPENDENCIES, ...TRANSITIVE_DEPENDENCIES })) {
+    for (const [name, dependency] of Object.entries({ ...DIRECT, ...TRANSITIVE_DEPENDENCIES })) {
       assert.ok(dependency.why.trim().length > 0, name);
     }
   });
 
   it('accounts for every package in the lockfile exactly once: direct, brought by one, or a platform binary', () => {
-    assert.ok(lockedPackages.size > Object.keys(DEV_DEPENDENCIES).length);
+    assert.ok(lockedPackages.size > Object.keys(DIRECT).length);
     for (const [name, locked] of lockedPackages) {
       const families = PLATFORM_BINARIES.filter((family) => name.startsWith(family.prefix));
       const homes = [
         Object.hasOwn(DEV_DEPENDENCIES, name),
+        Object.hasOwn(RUNTIME_DEPENDENCIES, name),
         Object.hasOwn(TRANSITIVE_DEPENDENCIES, name),
         families.length > 0,
       ].filter(Boolean).length;
       assert.equal(homes, 1, `${name} is listed ${String(homes)} times`);
       assert.equal(families.length <= 1, true, name);
-      assert.equal(at(locked, 'dev'), true, `${name} is installed for development only`);
+      const expected = isDevelopmentOnly(name) ? true : undefined;
+      assert.equal(at(locked, 'dev'), expected, `${name}: development only is ${String(expected === true)}`);
+    }
+  });
+
+  it('ships only what the runtime dependencies bring, and nothing a development tool brings', () => {
+    for (const [name, dependency] of Object.entries(TRANSITIVE_DEPENDENCIES)) {
+      if (dependency.ships) assert.ok(Object.hasOwn(RUNTIME_DEPENDENCIES, dependency.from), name);
     }
   });
 
@@ -160,20 +186,36 @@ describe('the data architecture and the canonical identities', () => {
     }
   });
 
-  it('names every database and key for the app, SwasthOS', () => {
-    const names = [
-      ...Object.values(DATABASES).map((database) => database.name),
-      ...Object.values(LOCAL_STORAGE_KEYS),
-    ];
-    for (const name of names) assert.match(name, /^swasthos(?:$|[~.])/u, name);
+  const appNames = [
+    ...Object.values(DATABASES).map((database) => database.name),
+    ...Object.values(LOCAL_STORAGE_KEYS),
+    ...Object.values(CHANNELS),
+    ...Object.values(LOCKS),
+  ];
+
+  it('names every database, key, channel and lock for the app, SwasthOS', () => {
+    for (const name of appNames) assert.match(name, /^swasthos(?:$|[~.])/u, name);
   });
 
   it('keeps every name unique', () => {
     const names = [
       ...Object.values(DATABASES).map((database) => database.name),
       ...Object.values(LOCAL_STORAGE_KEYS),
+      ...Object.values(CHANNELS),
     ];
     assert.equal(new Set(names).size, names.length);
+    assert.equal(new Set(Object.values(STORES)).size, Object.keys(STORES).length);
+    assert.equal(new Set(Object.values(INDEXES)).size, Object.keys(INDEXES).length);
+  });
+
+  it("gives every store one database and one layout, and every database's lock its own name", () => {
+    const placed = Object.values(DATABASES).flatMap((database) => [...database.stores]);
+    assert.deepEqual([...placed].sort(), Object.values(STORES).sort(), 'each store is in exactly one database');
+    assert.deepEqual(Object.keys(STORE_LAYOUTS).sort(), Object.values(STORES).sort());
+    const indexed = Object.values(STORE_LAYOUTS).flatMap((layout) => Object.keys(layout.indexes));
+    assert.deepEqual(indexed.sort(), Object.values(INDEXES).sort(), 'each index is laid out once');
+    assert.equal(LOCKS.device, DATABASES.device.name);
+    assert.equal(LOCKS.person, DATABASES.person.name);
   });
 });
 
@@ -181,9 +223,17 @@ describe('the format ledger', () => {
   const ledger: FormatLedger = FORMAT_LEDGER;
   const entries: readonly (readonly [string, FormatEntry])[] = [
     ['startupMirror', ledger.startupMirror],
+    ['storageHealth', ledger.storageHealth],
+    ['deviceOnly', ledger.deviceOnly],
+    ['changeNotice', ledger.changeNotice],
     ...Object.entries(ledger.layouts),
     ...Object.entries(ledger.kinds),
+    ...Object.entries(ledger.markers),
   ];
+
+  it('has a layout version for every database, and nothing else', () => {
+    assert.deepEqual(Object.keys(ledger.layouts).sort(), Object.keys(DATABASES).sort());
+  });
 
   it('reads what it writes, in whole positive formats, each listed once', () => {
     for (const [name, entry] of entries) {

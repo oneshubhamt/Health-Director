@@ -15,6 +15,7 @@ export const RULES = {
   simpleLabelMaxWords: 4,
   textScaleMin: 1,
   textScaleMax: 2,
+  undoSeconds: 8,
 } as const;
 
 export type RuleId = keyof typeof RULES;
@@ -48,5 +49,12 @@ export const RULE_NOTES: { readonly [K in RuleId]: RuleNote } = {
       'Simple is the largest presentation (about 20–22 px text, PLAN §6). A stored scale beyond twice the base ' +
       'size is not one the app wrote, so it is capped rather than drawn.',
     source: 'PLAN §6; set in package 1.1, reviewed with the presentations in 1.3',
+  },
+  undoSeconds: {
+    unit: 'seconds',
+    reason:
+      'Undo reverses the last thing done, from a line at the foot of the screen, for a few seconds (DATA §1). Long ' +
+      'enough to notice a wrong tap and reach the line; after that the record itself can be corrected.',
+    source: "DATA §1; eight seconds as in Practice Director's rules (§12)",
   },
 };

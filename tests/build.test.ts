@@ -7,11 +7,20 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
-import { RUNTIME_DEPENDENCIES } from '../contracts/dependency-inventory.ts';
+import { RUNTIME_DEPENDENCIES, TRANSITIVE_DEPENDENCIES } from '../contracts/dependency-inventory.ts';
 import { PRODUCTION_LIMITS } from '../contracts/production-limits.ts';
 import { en } from '../source/ui/kit/words/en.ts';
 import { buildApp, buildBoot, validatePage } from '../tools/build-app.ts';
+import { packageOf } from '../tools/layers.ts';
 import { makeScratchDir } from '../tools/repo.ts';
+
+/** The packages whose code may reach the browser: the runtime dependencies and what they ship. */
+const SHIPPABLE = new Set([
+  ...Object.keys(RUNTIME_DEPENDENCIES),
+  ...Object.entries(TRANSITIVE_DEPENDENCIES)
+    .filter(([, dependency]) => dependency.ships)
+    .map(([name]) => name),
+]);
 
 const scratch = makeScratchDir('build-test');
 after(() => {
@@ -68,14 +77,41 @@ describe('the built app', () => {
     }, /only inline script/u);
   });
 
-  it('ships only this repository\'s own code: no package reaches the page', () => {
+  it("ships this repository's own code, and a package only as a declared fallback", () => {
     assert.ok(first.inputs.includes('source/boot.ts') && first.inputs.includes('source/main.ts'));
-    const packages = first.inputs.filter((input) => input.includes('node_modules/'));
-    assert.deepEqual(packages, Object.keys(RUNTIME_DEPENDENCIES));
     for (const input of first.inputs) {
-      assert.match(input, /^(?:source|contracts|content)\//u, `${input} is first-party app code`);
-      assert.doesNotMatch(input, /\.test\.ts$/u, `${input} is not a test`);
+      const name = packageOf(input);
+      if (name === null) {
+        assert.match(input, /^(?:source|contracts|content)\//u, `${input} is first-party app code`);
+        assert.doesNotMatch(input, /\.test\.ts$/u, `${input} is not a test`);
+      } else {
+        assert.ok(SHIPPABLE.has(name), `${input} belongs to ${name}, which the inventory does not let ship`);
+      }
     }
+  });
+
+  it('keeps every package out of the page and the shell: only the fallback chunk holds one', () => {
+    const withPackages = first.chunks.filter((chunk) => chunk.inputs.some((input) => packageOf(input) !== null));
+    assert.equal(withPackages.length, 1, 'one chunk holds the Temporal fallback');
+    const [fallback] = withPackages;
+    assert.ok(fallback !== undefined);
+    assert.equal(fallback.inShell, false, 'the fallback is fetched only where Temporal is missing');
+    assert.ok(fallback.inputs.includes(RUNTIME_DEPENDENCIES['temporal-polyfill'].importedBy));
+    for (const input of fallback.inputs) {
+      const name = packageOf(input);
+      assert.ok(name === null ? input === 'source/temporal-fallback.ts' : SHIPPABLE.has(name), input);
+    }
+    assert.ok(fallback.inputs.some((input) => packageOf(input) === 'temporal-polyfill'));
+  });
+
+  it('puts all of the app but the fallback in the shell, so the shell budget measures the app itself', () => {
+    const outside = first.chunks.filter((chunk) => !chunk.inShell);
+    assert.deepEqual(
+      outside.flatMap((chunk) => chunk.inputs.filter((input) => packageOf(input) === null)),
+      ['source/temporal-fallback.ts'],
+      'only the fallback is fetched later',
+    );
+    assert.ok(first.chunks.some((chunk) => chunk.inShell && chunk.inputs.includes('source/root.ts')), 'the composition root arrives with the entry');
   });
 
   it('refuses to build anywhere but dist or .tmp', async () => {

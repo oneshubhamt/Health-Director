@@ -1,11 +1,13 @@
 /**
- * The app's entry: the composition root, the one module that may wire the data layer to the rest.
- * It starts after the early boot script has set up the page's root element.
+ * The app's entry, which the page loads after the early boot script has set up its root element.
+ *
+ * The app uses Temporal for every date and time (owner, 7 Dec 2026). The composition root is imported
+ * here directly, so it arrives with the entry as part of the app shell, but it only starts once
+ * Temporal is there: a browser without it (older Safari on iPhone and iPad) first fetches the fallback
+ * chunk. A browser that has it never fetches the fallback.
  */
 
-import { readFirstPaint } from './ui/kit/first-paint.ts';
-import { renderShell } from './ui/shell.ts';
+import { start } from './root.ts';
 
-const container = document.getElementById('app');
-if (container === null) throw new Error('The page has no #app element.');
-renderShell(container, readFirstPaint(document.documentElement).lang);
+if (!Reflect.has(globalThis, 'Temporal')) await import('./temporal-fallback.ts');
+await start();

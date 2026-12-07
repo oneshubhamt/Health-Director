@@ -1,18 +1,20 @@
 # Build: the shape of the code, and how it is built and run
 
-Part of the Health Director redesign. Start at [MASTER_PLAN.md](MASTER_PLAN.md). Nothing here is built until [STATUS.md](STATUS.md) says so; package 1.1 built the layout and the rules' checks (§1) and the toolchain, contracts, boot script and build (§2). Today's code, now in `legacy/`, is described by [ARCHITECTURE.md](ARCHITECTURE.md) and [DATA_AND_STORAGE.md](DATA_AND_STORAGE.md).
+Part of the Health Director redesign. Start at [MASTER_PLAN.md](MASTER_PLAN.md). Nothing here is built until [STATUS.md](STATUS.md) says so; package 1.1 built the layout and the rules' checks (§1) and the toolchain, contracts, boot script and build (§2); package 1.2 added the composition root, the Temporal fallback, a fifth compiler project and the browser journeys. Today's code, now in `legacy/`, is described by [ARCHITECTURE.md](ARCHITECTURE.md) and [DATA_AND_STORAGE.md](DATA_AND_STORAGE.md).
 
 ## 1. The shape of the code
 
 ```text
 source/
   boot.ts        the early boot script (§2), inlined first in the page
-  main.ts        the app's entry: the composition root, the one module that wires data to the rest
+  main.ts        the app's entry: fills in Temporal where the browser lacks it, then starts the app
+  root.ts        the composition root, the one module that wires data to the rest
+  temporal-fallback.ts  the Temporal fallback, fetched only where Temporal is missing (§2)
   shell.html     the HTML shell the build fills in
   domain/        the table of kinds: fields, codecs, format numbers
   core/          pure: no screen, no storage, no clock (the date is passed in), no randomness
     rules.ts     every threshold and number, named, with its reason and source
-    kernel/      ids, the 04:00 day, dates (Intl and small helpers)
+    kernel/      ids, the 04:00 day, dates (Temporal)
     plan/        slots, choices, rotation, schedules and quotas, occurrences
     nutrition/   composition, dishes, targets, intake, coverage, averages, bands
     checks/      the plan-check registry
@@ -30,7 +32,8 @@ content/         the library: nutrients, foods, dishes, supplements, exercises, 
 contracts/       the executable contracts (§2)
 build/           what `npm run` runs: toolchain, typecheck, lint, test, build, check
 tools/           what the build and the tests share: projects, layers, the app build, budgets
-tests/           tests of the whole repository: dependency direction, contracts, budgets, build, negative probes
+tests/           tests of the whole repository: dependency direction, contracts, budgets, build, negative probes,
+                 the storage registry; browser/ holds the fake browser for data tests and the journeys in Chromium
 legacy/          today's gym tracker, until package 1.8
 ```
 
@@ -38,7 +41,7 @@ Tests sit beside the code they test (`rules.test.ts` next to `rules.ts`); `tests
 
 **The rules of the code:**
 
-1. `core` is pure. The same inputs always give the same result. The `pure` compiler project (§2) checks `domain/`, `core/`, `content/` and `contracts/` without the DOM or Node, so a screen or storage there does not compile; the dependency test also refuses the clock and chance in them (`Date.now()`, `new Date()`, `Math.random()`).
+1. `core` is pure. The same inputs always give the same result. The `pure` compiler project (§2) checks `domain/`, `core/`, `content/` and `contracts/` without the DOM or Node, so a screen or storage there does not compile; the dependency test also refuses the clock and chance in them (`Date.now()`, `new Date()`, `Temporal.Now`, `Math.random()`, `crypto.randomUUID()`, `crypto.getRandomValues()`).
 2. A screen never writes to storage; it issues a command, which writes in one transaction, whole or not at all. Only `source/data/` reaches the browser's data stores: anywhere else in `source/`, `localStorage`, `sessionStorage`, `indexedDB`, `navigator.storage` and `document.cookie` are lint errors (Practice Desk's "no second persistence path"). Cache Storage stays free for the service worker's copy of the app's own files.
 3. Every kind is declared once, in `domain/`.
 4. Dependencies point one way: `ui` → `app` → `core` → `domain` ← `data`. A test reads the import graph and fails on a wrong arrow. The graph is the compiler's own (`tsc --listFilesOnly --explainFiles`), so type-only imports, re-exports and dynamic imports count. The layers (`tools/layers.ts`; the test is `tests/dependency-direction.test.ts`):
@@ -53,10 +56,10 @@ Tests sit beside the code they test (`rules.test.ts` next to `rules.ts`); `tests
    | app | `source/app/` | core, domain, content, contracts |
    | ui | `source/ui/` | app, core, domain, contracts |
    | worker | `source/worker/` | core, domain, contracts |
-   | entry | `source/main.ts`, `source/boot.ts` | ui, app, core, data, domain, contracts |
+   | entry | `source/main.ts`, `source/boot.ts`, `source/root.ts`, `source/temporal-fallback.ts` | ui, app, core, data, domain, contracts |
    | tooling | `build/`, `tools/`, `tests/`, every `*.test.ts` | anything |
 
-   App code imports no package, nothing from `legacy/` and no tooling, and a file in no layer fails.
+   App code imports no package, nothing from `legacy/` and no tooling, and a file in no layer fails. The one exception is the Temporal fallback, which only `source/temporal-fallback.ts` may import (`importedBy` in `contracts/dependency-inventory.ts`).
 5. Nothing that can be worked out is stored.
 6. Every number lives in `core/rules.ts`. Reference tables live in `content/` with their sources. Numbers that decide what the app does are in `core/rules.ts`; engineering limits and budgets are in `contracts/production-limits.ts` and `contracts/performance-budgets.ts` (§2). Each value's note (unit, reason, source) sits in a separate object (`RULE_NOTES`, `LIMIT_NOTES`), typed so a value without a note does not compile, and kept apart so the reasons never ship to the browser. Numbers live where their readers can reach them: `domain/` and `data/` sit below `core/` and cannot import it, so a limit they need belongs in `contracts/` (owner, 7 Dec 2026).
 7. Every word on screen comes from the typed word list. `hi.ts` must have every key of `en.ts`, so a missing Hindi word is a compile error. Simple-presentation labels are checked for the word limit. The list is in `source/ui/kit/words/`; English declares the keys and `hi.ts` is typed by them, so a missing or extra key fails to compile. Simple labels are the keys starting `simple.`: each must be plain text (no values, since Simple shows no numbers) of at most `RULES.simpleLabelMaxWords` words, in both languages; a test checks them. The compiler's part is proven on the real file: a probe removes a word from a copy of `hi.ts`, and adds one English lacks, and the compiler must refuse both.
@@ -73,27 +76,29 @@ TypeScript stays strict (TypeScript 7, all current compiler flags), with type-aw
   - TypeScript 7.0.2;
   - oxlint 1.89.0 with its TypeScript 7 backend 7.0.2005;
   - esbuild 0.25.12;
-  - `@types/node` 26.6.11, for the node project (owner, 7 Dec 2026);
+  - `@types/node` 26.6.11, for the node and browser-test projects (owner, 7 Dec 2026);
+  - for tests only (owner, 7 Dec 2026): `fake-indexeddb` 6.2.9 (Apache-2.0), an in-memory IndexedDB that follows the browser's rules, and `playwright` 1.63.0 (Apache-2.0), which drives Chromium;
   - an exact lockfile, with `engine-strict` and `save-exact` in `.npmrc`. npm 12 runs no install scripts; esbuild's is refused in `allowScripts` and is not needed.
 
-  Nothing in the toolchain ships to the browser. `npm run toolchain` (the first step of `npm run check`) checks the running Node and npm and every installed version against `contracts/dependency-inventory.ts`, which a test holds equal to `package.json` and the lockfile. The inventory accounts for every package in the lockfile, not only the five direct ones: what each brings (`undici-types`) and the tools' platform binaries, counted per family, each with its version and licence (Study Director). A test also reads the bundler's own record of what reached the page and finds only this repository's source, never a package. `npm audit` needs the network, so it is not part of the check; it runs beside it on GitHub (below), and becomes a release check in package 1.7.
-- **Continuous checks:** GitHub Actions runs `npm run check` on every push to `working` (`.github/workflows/check.yml`; owner, 7 Dec 2026), on Node from `.node-version`. GitHub's build of that Node brings npm 11.20.0, which `devEngines` refuses for every npm command in the project, so the job first installs the npm that `packageManager` names, from outside the project, and then runs `npm ci`; setup-node's npm cache is off for the same reason. A second job runs `npm audit`. Each action is pinned to the full commit of a release; the job may only read the repository, and the checkout keeps no credentials.
+  Nothing in the toolchain ships to the browser. **One runtime dependency ships:** `temporal-polyfill` 1.0.9 (MIT, with `temporal-utils`), the fallback for browsers without Temporal (owner, 7 Dec 2026). `source/main.ts` imports it only where `Temporal` is missing, so it is a chunk of its own, outside the app shell, which a browser that has Temporal never fetches. `npm run toolchain` (the first step of `npm run check`) checks the running Node and npm and every installed version against `contracts/dependency-inventory.ts`, which a test holds equal to `package.json` and the lockfile. The inventory accounts for every package in the lockfile, not only the eight direct ones: what each brings (`undici-types`) and the tools' platform binaries, counted per family, each with its version and licence (Study Director). A test also reads the bundler's own record of what reached the page and finds only this repository's source, and the fallback's packages in their one chunk outside the shell; another holds the whole app but the fallback in the shell, so the shell budget measures the app itself. `npm audit` needs the network, so it is not part of the check; it runs beside it on GitHub (below), and becomes a release check in package 1.7.
+- **Continuous checks:** GitHub Actions runs `npm run check` on every push to `working` (`.github/workflows/check.yml`; owner, 7 Dec 2026), on Node from `.node-version`. GitHub's build of that Node brings npm 11.20.0, which `devEngines` refuses for every npm command in the project, so the job first installs the npm that `packageManager` names, from outside the project, and then runs `npm ci`; setup-node's npm cache is off for the same reason. It then installs the headless Chromium that the pinned `playwright` expects, with its system libraries, for the browser journeys. A second job runs `npm audit`. Each action is pinned to the full commit of a release; the job may only read the repository, and the checkout keeps no credentials.
 - **One compiler project per environment**, sharing `tsconfig.base.json` with every strict flag:
 
   | Project | For | Libraries |
   |---|---|---|
-  | pure | `source/domain/`, `source/core/`, `content/`, `contracts/` (rule 1; owner, 7 Dec 2026) | ES2022 only |
-  | browser | The rest of `source/`: the app | ES2022 + DOM |
-  | service-worker | `source/worker/`: the worker | ES2022 + WebWorker |
-  | node | `build/`, `tools/`, `tests/` and every `*.test.ts` | ES2022 + Node 26 |
+  | pure | `source/domain/`, `source/core/`, `content/`, `contracts/` (rule 1; owner, 7 Dec 2026) | ES2022 + Temporal |
+  | browser | The rest of `source/`: the app | ES2022 + Temporal + DOM |
+  | service-worker | `source/worker/`: the worker | ES2022 + Temporal + WebWorker |
+  | node | `build/`, `tools/`, `tests/` and the other `*.test.ts` | ES2022 + Temporal + Node 26 |
+  | browser-test | `tests/browser/`, and the `*.test.ts` of `source/data/`, `app/`, `ui/` and the entry: tests that run browser code from Node (package 1.2) | ES2022 + Temporal + DOM + Node 26 |
 
-  Each file has one home project, decided by where it lives (`tools/projects.ts`). A root `tsconfig.json` lists the four as references, for editors and the type-aware linter; it checks nothing itself. `legacy/` keeps its own project until 1.8. The base includes what lets Node 26 run the TypeScript files directly, with no build step for tooling: `erasableSyntaxOnly`, `verbatimModuleSyntax` and `allowImportingTsExtensions`.
+  Temporal's types come from TypeScript's own `ESNext.Temporal` library; Node 26 and current browsers have Temporal built in. Each file has one home project, decided by where it lives (`tools/projects.ts`). A root `tsconfig.json` lists the five as references, for editors and the type-aware linter; it checks nothing itself. `legacy/` keeps its own project until 1.8. The base includes what lets Node 26 run the TypeScript files directly, with no build step for tooling: `erasableSyntaxOnly`, `verbatimModuleSyntax` and `allowImportingTsExtensions`.
 
-  `build/typecheck.mts` lists every first-party `.ts` file and fails on any file no project checks, so nothing slips in unchecked. It also fails on a file its home project does not include, on JavaScript outside `legacy/`, and on a suppression comment; then the native compiler checks the four projects side by side. `build/lint.mts` runs oxlint's type-aware rules once per project, with that project's types; warnings fail.
+  `build/typecheck.mts` lists every first-party `.ts` file and fails on any file no project checks, so nothing slips in unchecked. It also fails on a file its home project does not include, on JavaScript outside `legacy/`, and on a suppression comment; then the native compiler checks the five projects side by side. `build/lint.mts` runs oxlint's type-aware rules once per project, with that project's types; warnings fail.
 
   Negative probes prove that the type, lint and dependency gates really fail on the faults they guard. They are in `tests/probes.test.ts`, each beside a clean twin that must pass:
   - per project, faults its libraries or strict flags must catch: a screen, a worker API or `process` where they do not belong; in pure code also storage, `toSorted` beyond ES2022, an unchecked index, an `undefined` optional property, an implicit `any`, an index-signature property read with a dot, an `enum`, an unused local and a missing return;
-  - per project, a floating promise the linter can see only with that project's types (DOM, WebWorker or Node); in pure code also `any`, a loose condition, a misused promise, an unsafe call and a non-exhaustive switch;
+  - per project, a floating promise the linter can see only with that project's types (DOM, WebWorker or Node; browser-test needs both DOM and Node); in pure code also `any`, a loose condition, a misused promise, an unsafe call and a non-exhaustive switch. The clean twins use Temporal, so a project that loses it fails;
   - a small repository with wrong arrows of every kind: type-only, dynamic, re-export, and a package;
   - the app's own type guarantees, on copies of the real files, each broken one way: a Hindi word missing or extra, a rule or limit without its note, a budget with neither a measurement nor a to-do. The unbroken copy must pass;
   - storage reached from `ui/`, `app/` and the entry, which the linter must refuse, and from `data/`, which it must allow. oxlint reads override paths from its config file's folder, so this probe is a small repository with the real config copied in.
@@ -112,10 +117,10 @@ TypeScript stays strict (TypeScript 7, all current compiler flags), with type-aw
 - **An early boot script**, inline in the HTML shell and checked like the rest, runs before anything opens storage. It reads the startup mirror (theme, language, scale, presentation, active profile) and sets the profile scope, so the first paint has no flash ([DATA §2](DATA.md)).
   - It is `source/boot.ts`, bundled into one minified classic script and inlined first in `<head>`, before the stylesheet; at most 3,000 bytes (`production-limits`).
   - It reads the mirror through `data/` with `domain/`'s codec, works out the first paint in `core/`, and sets `lang`, `data-theme`, `data-mirror`, `data-presentation`, `data-profile-scope` and the `--scale` property on `<html>`. The app reads them back and checks them again.
-  - A newer version's mirror is held, not used; a missing or unreadable one gives the first-run defaults (English, the device's theme, the base size), and no profile is guessed from it. Package 1.2 writes the mirror.
+  - A newer version's mirror is held, not used; a missing or unreadable one gives the first-run defaults (English, the device's theme, the base size), and no profile is guessed from it. Start-up then sets the page again from the databases, repairs the mirror from them, and leaves the page naming no profile the device's database has not confirmed (package 1.2).
   - The profile id must have its exact form (`prof_<name>_<time>_<random>`, Study Director's pattern, in `contracts/canonical-identities.ts`), because it becomes part of a database name; `domain/profile-id.ts` gives it a type that only the check can produce.
   - `tests/boot.test.ts` runs the very bytes the page inlines, in a sandbox that holds only `localStorage` and the root element, through a usable, absent, newer, damaged and blocked mirror.
-- **Build:** esbuild (already used), ES modules with code splitting, so each screen and the library load only when used. `npm run build` writes `dist/`: the page from `source/shell.html` with its title from the word list and the boot script inline, the stylesheet, and the app as hashed modules. The build refuses a page that loads anything from elsewhere or carries any inline script but the boot script, and gives the same bytes every time.
+- **Build:** esbuild (already used), ES modules with code splitting, so each screen and the library load only when used. The Temporal fallback is the one chunk outside the shell today. `npm run build` writes `dist/`: the page from `source/shell.html` with its title from the word list and the boot script inline, the stylesheet, and the app as hashed modules. The build refuses a page that loads anything from elsewhere or carries any inline script but the boot script, and gives the same bytes every time.
 - **Offline:** a hand-written service worker of about a hundred lines: the app shell first, then each screen's files and the library as they are first used. The service worker is never a data authority (Study Director); an update waits for pending writes before it reloads, and messages crossing a worker boundary are validated.
 - **Installable:** a web app manifest with icons. It opens straight into the person's Today.
 - **Updates:** a new version waits for a reload, and one calm line says it is ready.
