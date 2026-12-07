@@ -107,6 +107,15 @@ No file named `backup.md` exists in any branch of the owner's repositories that 
 | A device id that says what the device is (`inst_<type>_<browser>_<first use>_<random>`), so any device can be named from its id; an iPad that reports itself as a Mac is told apart by its touch screen. Here the id is kept in the device's IndexedDB database, not in `localStorage` | `contracts/canonical-identities.ts`, `source/domain/device-id.ts` |
 | The fail-closed start-up noted in 1.1: a mirror that is there but unreadable, newer or blocked is not a first run, and the device's database names the person | `source/app/start-up.ts`, `source/root.ts`, the journeys in `tests/browser/` |
 
+**Taken in package 1.3, from its code** (`source/core/navigation.ts` at `5805e62`, read for the router):
+
+| Lesson | Where it lives here |
+|---|---|
+| A route names one of a closed list of screens; anything else is cleaned to the start, and the address replaced rather than pushed, so back does not return to it | `source/ui/kit/routes.ts` (`resolve`) |
+| A navigation that a later one overtakes is dropped, never drawn over the newer screen ("superseded") | `source/ui/shell.ts` (a counter raised by every move) |
+
+Left: its history-state positions, workspace reconciliation and host adapters, which serve its several workspaces; this app's screens are flat, so a hash per screen and the browser's own history suffice.
+
 **Left from its code, and why:**
 
 - **Freezing contracts and checking their relations when they load.** Here `as const` makes them read-only to the compiler, and the tests check their relations; freezing would add bytes to the boot script.

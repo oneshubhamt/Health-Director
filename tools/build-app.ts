@@ -38,6 +38,12 @@ export interface BuiltChunk {
   readonly inputs: readonly string[];
   /** Whether the page needs it before the app can show (the entry and its static imports). */
   readonly inShell: boolean;
+  /** The source file whose dynamic import loads this chunk, for a chunk loaded only when asked for. */
+  readonly entryPoint: string | null;
+  /** The chunks it imports statically, which arrive with it. */
+  readonly imports: readonly string[];
+  /** The chunks it loads only when asked for (dynamic imports). */
+  readonly loads: readonly string[];
 }
 
 export interface BuildResult {
@@ -213,6 +219,9 @@ export async function buildApp({ root = ROOT, outDir }: BuildOptions): Promise<B
       path: fromOut(output),
       inputs: Object.keys(details.inputs).sort(),
       inShell: shellFiles.includes(fromOut(output)),
+      entryPoint: output === entryOutput ? null : (details.entryPoint ?? null),
+      imports: details.imports.filter((imported) => imported.kind === 'import-statement' && imported.external !== true).map((imported) => fromOut(imported.path)),
+      loads: details.imports.filter((imported) => imported.kind === 'dynamic-import' && imported.external !== true).map((imported) => fromOut(imported.path)),
     }))
     .sort((a, b) => (a.path < b.path ? -1 : 1));
 
@@ -227,4 +236,17 @@ export async function buildApp({ root = ROOT, outDir }: BuildOptions): Promise<B
     inputs: [...new Set([...bootInputs, ...Object.keys(result.metafile.inputs)])].sort(),
     chunks,
   };
+}
+
+/** The chunk `start` and every chunk it imports statically: what must arrive before it can run. */
+export function chunkClosure(chunks: readonly BuiltChunk[], start: string): string[] {
+  const byPath = new Map(chunks.map((chunk) => [chunk.path, chunk]));
+  const seen = new Set<string>();
+  const queue = [start];
+  for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+    if (seen.has(next)) continue;
+    seen.add(next);
+    queue.push(...(byPath.get(next)?.imports ?? []));
+  }
+  return [...seen];
 }

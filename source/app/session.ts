@@ -5,7 +5,7 @@
  */
 
 import type { ProfileEntry } from '../domain/profile.ts';
-import { completeSettings } from '../domain/settings.ts';
+import { completeSettings, type SettingValues } from '../domain/settings.ts';
 import type { Command, MirrorRepair, PersistenceState, PersonStore, StoragePort, Written } from '../domain/store.ts';
 import { instantText } from '../domain/time.ts';
 import type { ErrorLog } from './diagnostics.ts';
@@ -48,10 +48,20 @@ export class Session {
     return true;
   }
 
+  /** Whether the person's database may be written: one a newer version laid out is only read. */
+  get canWrite(): boolean {
+    return this.parts.person.access === 'read-write';
+  }
+
+  /** The person's settings as stored now, or `null` if any is missing or held: nothing is guessed. */
+  async settings(): Promise<SettingValues | null> {
+    const snapshot = await this.parts.person.read((tx) => tx.settings());
+    return completeSettings(snapshot.entries);
+  }
+
   /** Writes the mirror from the person's settings as stored; `null` if they cannot say what it holds. */
   async repairMirror(): Promise<MirrorRepair | null> {
-    const snapshot = await this.parts.person.read((tx) => tx.settings());
-    const settings = completeSettings(snapshot.entries);
+    const settings = await this.settings();
     return settings === null ? null : this.parts.storage.repairMirror(mirrorFrom(settings, this.parts.profile.id));
   }
 

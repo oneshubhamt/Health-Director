@@ -3,8 +3,9 @@
  * with the person (Ayana's "travelling settings": per key, so two devices changing different settings
  * never collide), and carries the envelope like any record: its id is its key.
  *
- * Package 1.2 stores the five settings the first paint and the 04:00 day rest on. Presentation changes
- * (screens added, Cheer level, how many numbers) join with package 1.3.
+ * Package 1.2 stores the five settings the first paint and the 04:00 day rest on; package 1.3's
+ * settings screen changes four of them. A person's changes to their presentation (a screen added,
+ * the Cheer level, how many numbers) join with the screens and features they change, as new keys.
  */
 
 import { FORMAT_LEDGER } from '../../contracts/format-ledger.ts';

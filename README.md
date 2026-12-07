@@ -4,7 +4,7 @@ Health Director is a local-first fitness and health planner and tracker (started
 
 The repository holds two apps until package 1.8:
 
-- **the new app**, built package by package under `source/`, `content/` and `contracts/` (today an empty shell, its name and one line saying it is being built, over the finished data layer of package 1.2);
+- **the new app**, built package by package under `source/`, `content/` and `contracts/` (today: first run, the Gym, Everything and Simple presentations with their screens, and settings, over the data layer of package 1.2; most screens still say what they will hold);
 - **today's gym tracker**, moved to [`legacy/`](legacy/) in package 1.1 and still working, until the new app replaces it.
 
 ## Layout
@@ -18,7 +18,7 @@ Health Director/
 ├── build/                   # What npm run runs: toolchain, typecheck, lint, test, build, check
 ├── tools/                   # Shared by the build and the tests: projects, layers, the app build, budgets
 ├── tests/                   # Repository-wide tests (unit tests sit beside the code they test);
-│                            #   browser/ holds the fake browser and the journeys in Chromium
+│                            #   browser/ holds the fake browser, the journeys and the tap timing in Chromium
 ├── legacy/                  # Today's gym tracker (source/, build/, tests/, index.html), until package 1.8
 ├── docs/                    # The redesign documents, and today's-code pages until 1.8
 ├── tsconfig.base.json       # Every strict flag, shared by the five projects
@@ -45,7 +45,8 @@ npx playwright install --only-shell chromium   # the browser the journeys run in
 npm run check       # Every gate, in order: toolchain, typecheck, lint, test, build, legacy:verify
 npm run typecheck   # The type gate: admission of every file, then the five compiler projects
 npm run lint        # oxlint's type-aware rules, once per project
-npm test            # Unit tests beside the code, the repository-wide tests and the browser journeys (TZ=Asia/Kolkata)
+npm test            # Unit tests beside the code, the repository-wide tests and the browser journeys (TZ=Asia/Kolkata);
+                    #   then, alone, the tests that time the app in Chromium
 npm run build       # The new app into dist/ (never committed)
 
 npm run legacy:build    # Today's gym tracker: legacy/source/ -> legacy/index.html

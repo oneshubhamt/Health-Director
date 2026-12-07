@@ -15,7 +15,7 @@ import { instantText } from '../domain/time.ts';
 import { NOTE } from '../../tests/fixtures/kinds.ts';
 import { FakeBrowser, FakePersistence } from '../../tests/browser/fake-browser.ts';
 import { snapshot, withPerson, type Opened } from '../../tests/browser/setup.ts';
-import { setScale, setSetting } from './commands.ts';
+import { choosePresentation, setScale, setSetting } from './commands.ts';
 import { ErrorLog } from './diagnostics.ts';
 import { Session } from './session.ts';
 
@@ -126,5 +126,36 @@ describe('a session', () => {
     assert.equal(notes.length, 1);
     assert.deepEqual({ where: notes[0]?.where, name: notes[0]?.name, reason: notes[0]?.reason }, { where: 'add note', name: 'StorageRefused', reason: 'invalid' });
     assert.ok(!JSON.stringify(notes).includes('private'));
+  });
+});
+
+describe('moving to another presentation', () => {
+  it('sets the presentation and its text size in one write, which one undo puts back', async () => {
+    const opened = await withPerson();
+    const session = sessionFor(opened);
+    const original = await session.settings();
+    assert.ok(original !== null);
+    const counter = await opened.person.counter();
+    assert.deepEqual([original.presentation, original.scale], ['simple', RULES.simpleScale]);
+    const written = await session.run('Screens changed', choosePresentation('gym', RULES.textScaleMin));
+    assert.deepEqual(written.changes.map((change) => change.id).sort(), ['presentation', 'scale']);
+    assert.equal(await opened.person.counter(), counter + 1, 'one batch');
+    const settings = await session.settings();
+    assert.deepEqual([settings?.presentation, settings?.scale], ['gym', RULES.textScaleMin]);
+    assert.equal(await session.undoLast(), true);
+    const restored = await session.settings();
+    assert.deepEqual([restored?.presentation, restored?.scale], [original.presentation, original.scale]);
+    assert.equal(await opened.person.counter(), counter + 2, 'undo is a write of its own');
+  });
+
+  it('writes nothing for a setting already at its value, and keeps a size within the bounds', async () => {
+    const opened = await withPerson();
+    const session = sessionFor(opened);
+    const now = await session.settings();
+    assert.ok(now !== null);
+    const same = await session.run('Screens changed', choosePresentation(now.presentation, now.scale));
+    assert.deepEqual(same.changes, []);
+    await session.run('Screens changed', choosePresentation('gym', RULES.textScaleMax * 3));
+    assert.equal((await session.settings())?.scale, RULES.textScaleMax);
   });
 });

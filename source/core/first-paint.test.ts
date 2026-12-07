@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { isProfileId, type ProfileId } from '../domain/profile-id.ts';
 import type { StartupMirror } from '../domain/startup-mirror.ts';
 import { MIRROR_STATUSES } from '../domain/startup-mirror.ts';
-import { clampScale, firstRunPaint, planFirstPaint } from './first-paint.ts';
+import { clampScale, firstRunPaint, planFirstPaint, stepScale } from './first-paint.ts';
 import { RULES } from './rules.ts';
 
 /** A profile id for a test, checked as the app checks one. */
@@ -59,5 +59,39 @@ describe('the first paint', () => {
       assert.equal(clampScale(broken), RULES.textScaleMin);
     }
     assert.equal(planFirstPaint({ status: 'read', mirror: { ...MIRROR, scale: 40 } }).scale, RULES.textScaleMax);
+  });
+});
+
+describe('stepping the text size', () => {
+  const step = RULES.textScaleStep;
+
+  it('moves one step at a time, and stops at the bounds', () => {
+    assert.equal(stepScale(RULES.textScaleMin, 1), RULES.textScaleMin + step);
+    assert.equal(stepScale(RULES.textScaleMin, -1), RULES.textScaleMin);
+    assert.equal(stepScale(RULES.textScaleMax, 1), RULES.textScaleMax);
+    assert.equal(stepScale(RULES.textScaleMax, -1), RULES.textScaleMax - step);
+  });
+
+  it('comes back where it started, from every step', () => {
+    for (let scale: number = RULES.textScaleMin; scale < RULES.textScaleMax; scale += step) {
+      assert.equal(stepScale(stepScale(scale, 1), -1), scale, String(scale));
+    }
+  });
+
+  it("lands on Simple's size, and spans the bounds in whole steps", () => {
+    let scale: number = RULES.textScaleMin;
+    const seen: number[] = [];
+    while (scale < RULES.textScaleMax) {
+      scale = stepScale(scale, 1);
+      seen.push(scale);
+    }
+    assert.ok(seen.includes(RULES.simpleScale));
+    assert.equal(seen.length, (RULES.textScaleMax - RULES.textScaleMin) / step);
+  });
+
+  it('moves a size between steps to the next step either way', () => {
+    const between = RULES.textScaleMin + step / 2;
+    assert.equal(stepScale(between, 1), RULES.textScaleMin + step);
+    assert.equal(stepScale(between, -1), RULES.textScaleMin);
   });
 });

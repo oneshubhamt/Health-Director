@@ -15,6 +15,8 @@ export const RULES = {
   simpleLabelMaxWords: 4,
   textScaleMin: 1,
   textScaleMax: 2,
+  textScaleStep: 0.125,
+  simpleScale: 1.375,
   undoSeconds: 8,
 } as const;
 
@@ -48,7 +50,21 @@ export const RULE_NOTES: { readonly [K in RuleId]: RuleNote } = {
     reason:
       'Simple is the largest presentation (about 20–22 px text, PLAN §6). A stored scale beyond twice the base ' +
       'size is not one the app wrote, so it is capped rather than drawn.',
-    source: 'PLAN §6; set in package 1.1, reviewed with the presentations in 1.3',
+    source: 'PLAN §6; set in package 1.1, kept in 1.3 (the largest step in settings)',
+  },
+  textScaleStep: {
+    unit: 'times the base text size',
+    reason:
+      'Settings make text larger or smaller one step at a time. An eighth of the base size (2 px of 16) is a change ' +
+      'the eye notices, and the steps land on Simple’s size; eight steps span the base size to twice it.',
+    source: 'Package 1.3, from PLAN §6 and §12',
+  },
+  simpleScale: {
+    unit: 'times the base text size',
+    reason:
+      'Simple’s text is about 20–22 px (PLAN §6). Over a 16 px base, 1.375 gives 22 px, the top of that range, for a ' +
+      'reader who struggles; main buttons 44 px tall at the base size become about 60 px (PLAN §6: 56–64 px).',
+    source: 'PLAN §6; set in package 1.3, to be tried with the owner’s mother in phase 2',
   },
   undoSeconds: {
     unit: 'seconds',

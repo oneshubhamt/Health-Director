@@ -4,6 +4,52 @@ Kept by each session, at its end. Newest note first. The plan is in [PLAN.md](PL
 
 ## Now
 
+**Package 1.3 Shell and presentations is done (7 Dec 2026),** on `working` (this entry's commit).
+
+*Proof:* `npm run check` passes on Node 26.12.1 and npm 12.2.1 in about 25 seconds:
+
+| Gate | Result |
+|---|---|
+| typecheck | 153 TypeScript files admitted (132 new, 21 in `legacy/`); the five projects type-check |
+| lint | 132 files, type-aware, no findings |
+| test | 285 tests: 283 pass, and 2 budgets are to-do with the package that measures them (1.5, 1.7). The timed test runs alone, after the rest |
+| build | boot script 2,710 bytes (limit 3,000); the entry 58,980 bytes; the screens in chunks of their own, fetched when first opened; the Temporal fallback 58,052 bytes |
+| budgets | the shell and Today 24,440 bytes compressed of 150,000; **tap response measured for the first time**: the slowest kind of tap 55–73 ms of 100 across runs here, with the CPU slowed four times; one person's heavy year 3,852,511 bytes of 5,000,000 |
+| legacy:verify | the gym tracker's own checks, unchanged |
+
+*The promises, in Chromium* (`tests/browser/screens.test.ts`, 17 journeys over the app as it ships):
+
+- **Each preset opens its own screens.** Gym: Today, Lifts, Body, More, and Today with the workout, the muscle map and the week plan. Everything: Today, Food, Training, Body, More, and Today with the slots, the workout and nutrients. Simple: no tab bar, her day in Hindi with every line within the four-word limit, and the For family door to settings and back. Each tab opens its screen, marks itself, and gives its heading focus; an address the presentation does not reach goes to Today, replaced; back and forward move between screens.
+- **First run works by touch and by keyboard.** By touch: हिंदी, then Simple, gives her Today, with the profile, its settings (Hindi, Simple, 1.375, the device's theme and time zone) and the mirror saved. By keyboard: Tab and Enter choose English, then Space chooses Gym, and focus follows each step. Nothing is stored until a presentation is chosen, and Back returns to the languages.
+- **Settings** show a change at once, save it, and the mirror follows; Undo puts it back. Light or dark, the text size (stopping at its bounds) and arrow keys through a choice work. Moving to Simple gives its screens and size, and one Undo puts both back.
+- **Start-up says what it found:** a browser lacking IndexedDB, `Intl.Segmenter` or Web Crypto's `randomUUID` is named and nothing is opened; with Temporal missing and its fallback unreachable, Temporal is named; data the browser removed is said plainly, and Start again leads to the first run; with several people and none chosen, it asks who is using it (by name); a newer version's data says so, and its settings cannot be changed.
+- The 1.2 journeys still pass on the new shell; they now share the served site and page helpers (`tests/browser/site.ts`, `pages.ts`).
+
+*Each test fails for its bug* (each break made, watched fail, restored): an unreached address kept; Gym without More; the tab not marked on a move; focus not moved to the new screen; first run's heading not focused; the capability check ignored; a presentation chosen without its size; a Simple section showing a full word; a failed fallback fetch not caught; no For family door; Today ignoring its sections' needs; settings not read back after a write; the undo line never offered; a read-only person's settings left enabled; the choice of person not saved; text-size steps off the grid; and the instant preview removed (caught by the settings journey and by the tap budget, 101.5 ms). Two of 1.2's breaks were redone against the new root: the page keeping the mirror's look, and a first run keeping the mirror's profile; both fail.
+
+*Screens:* first run (both steps), each preset's Today, Lifts and More, settings in English and in Hindi at Simple's size, the undo line, and the unsupported and cleared screens, at 390, 820 and 1440 px in light and dark (78 screenshots). No console errors, no sideways scrolling. The look is the interim one in `base.css` (calm colours with AA contrast, 44 px targets, a visible focus ring) until the design kit (1.4).
+
+*Built:*
+- `domain/presentation.ts`: places, Today's sections, number and Cheer levels, and the `Presentation` shape;
+- `ui/presentations/`: the Gym, Everything and Simple presets, as data;
+- `ui/places/`: the screens and Today's sections, each registered once with its words and the data it needs; Today, More and Settings work, and Food, Training and Body say what they will hold;
+- `ui/kit/routes.ts`, `ui/shell.ts`: addresses per screen, the tab bar, notices, the undo line and the For family door;
+- `ui/first-run.ts`, `ui/start-screens.ts`: first run, choosing a person, and plain lines for what start-up found;
+- `app/commands.ts`: moving to another presentation with its text size, in one write;
+- `contracts/browser-features.ts` and the start-up capability check;
+- about seventy new words in English and Hindi;
+- the budget harness's `in-browser` measurements, with `tests/browser/taps.test.ts`.
+
+*Left for later packages, or to note:*
+- **The Hindi words** of first run, settings and the start-up lines await the owner's eye, as the shell's line did in 1.1.
+- **Tap response is close to its budget on a busy machine:** 55–73 ms here; 101.5 ms when it ran beside the other browser tests, which is why it now runs alone. If GitHub's runners measure it over 100 ms, the measurement needs a look before anything is changed.
+- **Settings:** one more screen, Cheer and how many numbers appear come with the screens and features they change. The For family door is a quiet link; whether it hides behind a long press is for phase 2, with the owner's mother.
+- **The profile is named "Me" (मैं):** a name field comes with More in the Gym presentation (1.6), as today's app has one.
+- **Notices** (data a newer version saved, a device behind its last save, refused persistent storage) show at the top until closed, each start; "told once" across starts would need the device-only store, which no package has needed yet.
+- **Choosing a person** appears only when several people are on a device with none chosen, which the app itself does not do yet (the person switcher is later, PLAN §14).
+
+**Next:** package 1.4.
+
 **The `legacy` branch (7 Dec 2026):** on the owner's word, branch `legacy` on GitHub points at `87bebe3`, the gym tracker as it was before package 1.1 moved it into `legacy/`. Nothing is developed there.
 
 **Package 1.2 Data is done (7 Dec 2026),** on `working` in commit `e89aee1`.
@@ -47,8 +93,6 @@ Kept by each session, at its end. Newest note first. The plan is in [PLAN.md](PL
 - **For phase 2, a question for the owner:** DATA §1 writes quantities as `{ g: 300, as: { measure, count } }`, but its `Quantity` type is `{ base, unit, as? }`. One of them must change before the first quantity is stored. *(Settled by the owner the same day: `{ base, unit, as? }` is the one shape, and DATA §1's example now matches it.)*
 - **Corrected:** `fake-indexeddb` is Apache-2.0, not MIT as decision F first said; the inventory has it right.
 - **Real older Safari** (without Temporal) is for the owner's short list at the phase's end; Chromium with Temporal removed stands in for it here.
-
-**Next:** package 1.3.
 
 **GitHub Actions (7 Dec 2026):** on the owner's word, `.github/workflows/check.yml` runs `npm run check` on every push to `working`, after `npm ci` on Node from `.node-version`, and `npm audit` beside it. Its first run is the proof; see the Actions tab for this commit.
 
@@ -139,7 +183,7 @@ Next was phase 1, starting with package 1.1.
 
 Later, at their own phases: typefaces (1.4, on real screens, after a reading test with your mother); your mother's digits and content, and your sister's exercises (phase 2); your own slots, foods and targets, and the deeper nutrient discussion (phase 3).
 
-Nothing blocks package 1.3. Sessions need Node 26.12.1 and npm 12.2.1 (`.node-version`); where Node 22 is the default, `nvm install 26.12.1`; if `npm -v` is not 12.2.1 (GitHub's build of Node 26.12.1 brings npm 11.20.0), `npm install --global npm@12.2.1` from outside the project; then `npm ci`, and `npx playwright install --only-shell chromium` for the browser journeys.
+Nothing blocks package 1.4. Sessions need Node 26.12.1 and npm 12.2.1 (`.node-version`); where Node 22 is the default, `nvm install 26.12.1`; if `npm -v` is not 12.2.1 (GitHub's build of Node 26.12.1 brings npm 11.20.0), `npm install --global npm@12.2.1` from outside the project; then `npm ci`, and `npx playwright install --only-shell chromium` for the browser journeys.
 
 ## 1. Phases
 
@@ -164,7 +208,7 @@ Each package is one session's work. To start one, write: "Build package 1.N of d
 |---|---|---|---|
 | **1.1 Ground** (done, 7 Dec) | Today's app moved to `legacy/` (approved). The new layout ([BUILD §1](BUILD.md)). The pinned toolchain (Node 26.12.1, npm 12.2.1, TypeScript 7.0.2, oxlint, esbuild) with one compiler project per environment ([BUILD §2](BUILD.md)). `contracts/`. The early boot script. The dependency-direction test. `core/rules.ts`. The typed English/Hindi word list, with the Simple word-limit check. The budget tests' harness. | BUILD | `npm run check` passes on an empty app shell; a wrong import arrow fails the test |
 | **1.2 Data** (done, 7 Dec) | The table of kinds with codecs and format numbers. The IndexedDB device and per-person databases. The one write path. Web Locks and `BroadcastChannel`. The `localStorage` startup mirror and storage health. `navigator.storage.persist()`. The registry of storage names. Simple undo. Sync readiness ([DATA §2](DATA.md)): per-kind sync declarations, the per-device change counter, a `rev` vector on every record and fact, write-path observers, and the recovery marker. Copy diagnostics. | DATA | Unit and browser tests: a write is whole or not at all; newer-format data is left untouched; the mirror is never read as the truth; undo restores |
-| **1.3 Shell and presentations** | The router. Registries of places and Today sections. The Gym, Everything and Simple presets. First run (language, who it is for). Settings basics. The start-up capability check. | PLAN §5 | Each preset opens its own screens; first run works by touch and keyboard |
+| **1.3 Shell and presentations** (done, 7 Dec) | The router. Registries of places and Today sections. The Gym, Everything and Simple presets. First run (language, who it is for). Settings basics. The start-up capability check. | PLAN §5 | Each preset opens its own screens; first run works by touch and keyboard |
 | **1.4 Design kit** | Colour roles (light and dark), type, spacing and motion tokens. Self-hosted fonts. Components. SVG charts (line, bar, spark, ring, band, heatmap, week strip). The development-only kit gallery. | PLAN §12, §13 | The gallery shows every component in both themes and at the Simple scale; contrast checks pass |
 | **1.5 Training core** | Today's training logic moved into `core/training` with its tests (agg, target, sug, streak, e1, standards, DOTS, plates, quick log). The roughly 90-exercise library as content. The muscle art in `ui/art`. | BUILD §4 | The existing behaviour tests pass against the new modules |
 | **1.6 Gym presentation** | Today's workout cockpit, weekly plan by muscle, Lifts, Body, More (with Copy backup / Restore), rest timer, plate calculator, welcome splash, and Cheer at Lively. All in the new look, with the same layout. | PLAN §7 | Browser journeys pass (log a set three ways, build a day, read a lift card, save a body entry); screenshots looked at by the owner |

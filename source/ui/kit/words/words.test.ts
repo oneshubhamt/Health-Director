@@ -23,11 +23,13 @@ describe('the English/Hindi word list', () => {
     }
   });
 
-  it('has no empty words and no exclamation marks (PLAN §4: plain words)', () => {
+  it('has no empty words and no exclamation marks (PLAN §4: plain words), with or without values', () => {
     for (const [lang, list] of Object.entries({ en, hi })) {
       for (const [key, word] of Object.entries(list)) {
-        assert.ok(word.trim().length > 0, `${lang} ${key} is not empty`);
-        assert.ok(!word.includes('!'), `${lang} ${key} has no exclamation mark`);
+        const text = typeof word === 'function' ? word('a value') : word;
+        assert.ok(text.trim().length > 0, `${lang} ${key} is not empty`);
+        assert.ok(!text.includes('!'), `${lang} ${key} has no exclamation mark`);
+        if (typeof word === 'function') assert.ok(text.includes('a value'), `${lang} ${key} shows its value`);
       }
     }
   });

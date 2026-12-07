@@ -362,7 +362,7 @@ const MUTATIONS: readonly Mutation[] = [
     name: 'a Hindi word missing',
     file: 'source/ui/kit/words/hi.ts',
     project: 'browser',
-    change: (text) => text.replace(/^ {2}'shell\.status': .*\n/mu, ''),
+    change: replaceOnce("  'firstRun.who': 'यह किसके लिए है?',\n", ''),
     expect: 'TS2741',
   },
   {

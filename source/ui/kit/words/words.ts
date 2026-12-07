@@ -19,6 +19,14 @@ export type WordList = {
 
 export type WordKey = keyof WordList;
 
+/** The keys whose word is plain text: the ones that take no values. */
+export type TextKey = { readonly [K in WordKey]: WordList[K] extends string ? K : never }[WordKey];
+
+/** Whether `value` is a key of the word list. */
+export function isWordKey(value: unknown): value is WordKey {
+  return typeof value === 'string' && Object.hasOwn(en, value);
+}
+
 const LISTS: Readonly<Record<Language, WordList>> = { en, hi };
 
 export function wordsFor(lang: Language): WordList {

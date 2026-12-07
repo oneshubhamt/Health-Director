@@ -13,204 +13,32 @@
  */
 
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import http from 'node:http';
-import path from 'node:path';
-import { after, describe, it } from 'node:test';
-import { build } from 'esbuild';
-import { chromium, type BrowserContext, type Page } from 'playwright';
-import { LOCAL_STORAGE_KEYS } from '../../contracts/canonical-identities.ts';
-import { isProfileId, makeProfileId, type ProfileId } from '../../source/domain/profile-id.ts';
+import { describe, it } from 'node:test';
+import type { Page } from 'playwright';
+import { makeProfileId, type ProfileId } from '../../source/domain/profile-id.ts';
 import { decodeStartupMirror, encodeStartupMirror, STARTUP_MIRROR_FORMAT } from '../../source/domain/startup-mirror.ts';
 import { decodeStorageHealth } from '../../source/domain/storage-health.ts';
-import { buildApp } from '../../tools/build-app.ts';
-import { ROOT, makeScratchDir, relativeTo } from '../../tools/repo.ts';
 import type { NewPerson, Notes, Outcome, Step } from './harness.ts';
-
-// ── The site: the app as it ships, and the harness beside it, from one origin ─────────────────
-
-const scratch = makeScratchDir('journeys');
-const site = path.join(scratch, 'site');
-const built = await buildApp({ outDir: relativeTo(ROOT, site) });
-await build({
-  absWorkingDir: ROOT,
-  entryPoints: ['tests/browser/harness.ts'],
-  bundle: true,
-  format: 'esm',
-  platform: 'browser',
-  target: 'es2022',
-  outfile: path.join(site, 'harness.js'),
-  logLevel: 'silent',
-});
-fs.writeFileSync(
-  path.join(site, 'harness.html'),
-  '<!doctype html>\n<html lang="en">\n<meta charset="utf-8" />\n<title>Journeys</title>\n<script type="module" src="harness.js"></script>\n</html>\n',
-  'utf8',
-);
-
-const TYPES: Readonly<Record<string, string>> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-};
-
-/** Serves the site on 127.0.0.1, which the browser treats as secure, as it does the real host. */
-const server = http.createServer((request, response) => {
-  const { pathname } = new URL(request.url ?? '/', 'http://127.0.0.1');
-  if (pathname === '/favicon.ico') {
-    response.writeHead(204).end();
-    return;
-  }
-  const file = path.join(site, pathname === '/' ? 'index.html' : decodeURIComponent(pathname));
-  const type = TYPES[path.extname(file)];
-  if (!file.startsWith(`${site}${path.sep}`) || type === undefined || !fs.existsSync(file)) {
-    response.writeHead(404).end();
-    return;
-  }
-  response.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
-  fs.createReadStream(file).pipe(response);
-});
-await new Promise<void>((resolve) => {
-  server.listen(0, '127.0.0.1', resolve);
-});
-const address = server.address();
-assert.ok(address !== null && typeof address === 'object');
-const origin = `http://127.0.0.1:${String(address.port)}`;
-
-const browser = await chromium.launch();
-
-after(async () => {
-  await browser.close();
-  await new Promise((resolve) => {
-    server.close(resolve);
-  });
-  fs.rmSync(scratch, { recursive: true, force: true });
-});
-
-// ── Journeys and pages ────────────────────────────────────────────────────────────────────────
-
-/** Runs a journey in a fresh context (empty storage); an error in any of its pages fails it. */
-async function journey(work: (context: BrowserContext) => Promise<void>): Promise<void> {
-  const context = await browser.newContext();
-  const problems: string[] = [];
-  context.on('page', (page) => {
-    page.on('pageerror', (error) => {
-      problems.push(`${page.url()}: ${error.message}`);
-    });
-    page.on('console', (message) => {
-      if (message.type() === 'error') problems.push(`${page.url()}: ${message.text()}`);
-    });
-  });
-  try {
-    await work(context);
-    assert.deepEqual(problems, []);
-  } finally {
-    await context.close();
-  }
-}
-
-async function openHarness(context: BrowserContext): Promise<Page> {
-  const page = await context.newPage();
-  await page.goto(`${origin}/harness.html`);
-  await page.waitForFunction(() => 'harness' in window);
-  return page;
-}
-
-interface AppOptions {
-  /** Text put in the startup mirror before the page's own scripts run. */
-  readonly mirror?: string;
-  /** Takes Temporal away before the page's own scripts run, as on a browser that lacks it. */
-  readonly withoutTemporal?: boolean;
-}
-
-/** Opens the app and waits until start-up has said what it found; fails at once if the page throws first. */
-async function openApp(context: BrowserContext, options: AppOptions = {}): Promise<Page> {
-  const page = await context.newPage();
-  if (options.mirror !== undefined) {
-    await page.addInitScript(([key, value]) => {
-      localStorage.setItem(key, value);
-    }, [LOCAL_STORAGE_KEYS.startupMirror, options.mirror] as const);
-  }
-  if (options.withoutTemporal === true) {
-    await page.addInitScript(() => {
-      Reflect.deleteProperty(globalThis, 'Temporal');
-    });
-  }
-  // Settles with the error's message, or with null once the page closes: never left to reject unheard.
-  const threw = page.waitForEvent('pageerror', { timeout: 0 }).then(
-    (error) => error.message,
-    () => null,
-  );
-  await page.goto(`${origin}/`);
-  const started = page.waitForFunction(() => document.documentElement.dataset['start'] !== undefined).then(() => null);
-  const problem = await Promise.race([started, threw]);
-  if (problem !== null) assert.fail(`The page threw while starting: ${problem}`);
-  return page;
-}
-
-interface Root {
-  readonly start: string | null;
-  readonly mirror: string | null;
-  readonly lang: string;
-  readonly theme: string | null;
-  readonly presentation: string | null;
-  readonly profile: string | null;
-  readonly scale: string;
-}
-
-/** What the page's root element says. */
-async function rootOf(page: Page): Promise<Root> {
-  return page.evaluate(() => {
-    const root = document.documentElement;
-    return {
-      start: root.dataset['start'] ?? null,
-      mirror: root.dataset['mirror'] ?? null,
-      lang: root.lang,
-      theme: root.dataset['theme'] ?? null,
-      presentation: root.dataset['presentation'] ?? null,
-      profile: root.dataset['profileScope'] ?? null,
-      scale: root.style.getPropertyValue('--scale'),
-    };
-  });
-}
-
-async function readMirror(page: Page): Promise<string | null> {
-  return page.evaluate((key) => localStorage.getItem(key), LOCAL_STORAGE_KEYS.startupMirror);
-}
-
-async function writeMirror(page: Page, text: string): Promise<void> {
-  await page.evaluate(([key, value]) => {
-    localStorage.setItem(key, value);
-  }, [LOCAL_STORAGE_KEYS.startupMirror, text] as const);
-}
-
-async function readHealth(page: Page): Promise<string | null> {
-  return page.evaluate((key) => localStorage.getItem(key), LOCAL_STORAGE_KEYS.storageHealth);
-}
+import {
+  counter,
+  journey,
+  makePerson as makePersonAs,
+  notes,
+  openApp,
+  openHarness,
+  readHealth,
+  readMirror,
+  rootOf,
+  run,
+  site,
+  snapshot,
+  writeMirror,
+} from './pages.ts';
 
 const MAA: NewPerson = { name: 'Maa', lang: 'hi', presentation: 'simple', theme: 'dark', scale: 1.375 };
-const EVERY_STORE = ['records', 'facts', 'settings', 'meta'] as const;
 
 async function makePerson(page: Page, person: NewPerson = MAA): Promise<ProfileId> {
-  const id = await page.evaluate(async (input) => window.harness.makePerson(input), person);
-  assert.ok(isProfileId(id), id);
-  return id;
-}
-
-async function run(page: Page, profile: string, steps: readonly Step[]): Promise<Outcome> {
-  return page.evaluate(async (input) => window.harness.run(input.profile, input.steps), { profile, steps });
-}
-
-async function notes(page: Page, profile: string): Promise<Notes> {
-  return page.evaluate(async (id) => window.harness.notes(id), profile);
-}
-
-async function counter(page: Page, profile: string): Promise<number> {
-  return page.evaluate(async (id) => window.harness.counter(id), profile);
-}
-
-async function snapshot(page: Page, profile: string, stores: readonly string[] = EVERY_STORE): Promise<string> {
-  return page.evaluate(async (input) => window.harness.snapshot(input.profile, input.stores), { profile, stores });
+  return makePersonAs(page, person);
 }
 
 function texts(listed: Notes): string[] {
@@ -471,7 +299,7 @@ describe('undo', () => {
 
 // ── The Temporal fallback ─────────────────────────────────────────────────────────────────────
 
-const fallback = built.chunks.find((chunk) => chunk.inputs.some((input) => input.startsWith('node_modules/temporal-polyfill/')));
+const fallback = site.built.chunks.find((chunk) => chunk.inputs.some((input) => input.startsWith('node_modules/temporal-polyfill/')));
 
 describe('Temporal', () => {
   it('is native in Chromium: the fallback is never fetched', async () => {
@@ -483,7 +311,7 @@ describe('Temporal', () => {
       });
       const app = await openApp(context);
       assert.equal((await rootOf(app)).start, 'first-run');
-      assert.ok(fetched.includes(`/${built.entry}`), fetched.join(', '));
+      assert.ok(fetched.includes(`/${site.built.entry}`), fetched.join(', '));
       assert.ok(!fetched.includes(`/${fallback.path}`), fetched.join(', '));
     });
   });
@@ -497,7 +325,7 @@ describe('Temporal', () => {
       context.on('request', (request) => {
         fetched.push(new URL(request.url()).pathname);
       });
-      const app = await openApp(context, { withoutTemporal: true });
+      const app = await openApp(context, { without: ['Temporal'] });
       assert.ok(fetched.includes(`/${fallback.path}`), fetched.join(', '));
       const root = await rootOf(app);
       assert.deepEqual([root.start, root.theme, root.profile], ['ready', 'dark', profile]);

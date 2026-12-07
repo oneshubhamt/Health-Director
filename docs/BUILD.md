@@ -1,6 +1,6 @@
 # Build: the shape of the code, and how it is built and run
 
-Part of the Health Director redesign. Start at [MASTER_PLAN.md](MASTER_PLAN.md). Nothing here is built until [STATUS.md](STATUS.md) says so; package 1.1 built the layout and the rules' checks (§1) and the toolchain, contracts, boot script and build (§2); package 1.2 added the composition root, the Temporal fallback, a fifth compiler project and the browser journeys. Today's code, now in `legacy/`, is described by [ARCHITECTURE.md](ARCHITECTURE.md) and [DATA_AND_STORAGE.md](DATA_AND_STORAGE.md).
+Part of the Health Director redesign. Start at [MASTER_PLAN.md](MASTER_PLAN.md). Nothing here is built until [STATUS.md](STATUS.md) says so; package 1.1 built the layout and the rules' checks (§1) and the toolchain, contracts, boot script and build (§2); package 1.2 added the composition root, the Temporal fallback, a fifth compiler project and the browser journeys; package 1.3 added the shell, the router, the screens' registries, the presets, first run, settings and the start-up capability check. Today's code, now in `legacy/`, is described by [ARCHITECTURE.md](ARCHITECTURE.md) and [DATA_AND_STORAGE.md](DATA_AND_STORAGE.md).
 
 ## 1. The shape of the code
 
@@ -11,7 +11,7 @@ source/
   root.ts        the composition root, the one module that wires data to the rest
   temporal-fallback.ts  the Temporal fallback, fetched only where Temporal is missing (§2)
   shell.html     the HTML shell the build fills in
-  domain/        the table of kinds: fields, codecs, format numbers
+  domain/        the table of kinds: fields, codecs, format numbers; the shared vocabularies (places, sections)
   core/          pure: no screen, no storage, no clock (the date is passed in), no randomness
     rules.ts     every threshold and number, named, with its reason and source
     kernel/      ids, the 04:00 day, dates (Temporal)
@@ -22,10 +22,12 @@ source/
     search/      food search: spelling and sound keys
     derive/      what each screen shows, worked out from records, facts and the library
   data/          IndexedDB and localStorage: the only code that touches storage; the one write path
-  app/           commands (the one way anything is written), undo, profiles, presentations, start-up
-  ui/kit/        colour roles, components, router, motion, SVG charts, the English/Hindi word list, the kit gallery
+  app/           commands (the one way anything is written), undo, the session, profiles, start-up
+  ui/shell.ts    the person's app: tab bar, the screen the address names, notices, the undo line, the For family door
+  ui/first-run.ts, ui/start-screens.ts  first run, and what start-up found when it is not a person's app
+  ui/kit/        routes, colour roles, components, motion, SVG charts, the English/Hindi word list, the kit gallery
   ui/art/        the jointed figure and muscle shapes
-  ui/places/     screens: today, food, training (lifts), body, more
+  ui/places/     screens (today, food, training, body, more, settings) and Today's sections, each registered once
   ui/presentations/  gym, everything, simple (data only)
   worker/        the service worker (package 1.7)
 content/         the library: nutrients, foods, dishes, supplements, exercises, plans, reference tables, art
@@ -33,7 +35,8 @@ contracts/       the executable contracts (§2)
 build/           what `npm run` runs: toolchain, typecheck, lint, test, build, check
 tools/           what the build and the tests share: projects, layers, the app build, budgets
 tests/           tests of the whole repository: dependency direction, contracts, budgets, build, negative probes,
-                 the storage registry; browser/ holds the fake browser for data tests and the journeys in Chromium
+                 the storage registry; browser/ holds the fake browser for data tests, the site the journeys share,
+                 and the journeys and the tap timing in Chromium
 legacy/          today's gym tracker, until package 1.8
 ```
 
@@ -112,6 +115,7 @@ TypeScript stays strict (TypeScript 7, all current compiler flags), with type-aw
   | `production-limits` | Caps on counts and sizes |
   | `performance-budgets` | Each budget with its reason |
   | `dependency-inventory` | Every dependency, and why it is there |
+  | `browser-features` | The browser features the app cannot start without, each with its reason |
 
   Prose describes them; the files are the authority.
 - **An early boot script**, inline in the HTML shell and checked like the rest, runs before anything opens storage. It reads the startup mirror (theme, language, scale, presentation, active profile) and sets the profile scope, so the first paint has no flash ([DATA §2](DATA.md)).
@@ -120,7 +124,7 @@ TypeScript stays strict (TypeScript 7, all current compiler flags), with type-aw
   - A newer version's mirror is held, not used; a missing or unreadable one gives the first-run defaults (English, the device's theme, the base size), and no profile is guessed from it. Start-up then sets the page again from the databases, repairs the mirror from them, and leaves the page naming no profile the device's database has not confirmed (package 1.2).
   - The profile id must have its exact form (`prof_<name>_<time>_<random>`, Study Director's pattern, in `contracts/canonical-identities.ts`), because it becomes part of a database name; `domain/profile-id.ts` gives it a type that only the check can produce.
   - `tests/boot.test.ts` runs the very bytes the page inlines, in a sandbox that holds only `localStorage` and the root element, through a usable, absent, newer, damaged and blocked mirror.
-- **Build:** esbuild (already used), ES modules with code splitting, so each screen and the library load only when used. The Temporal fallback is the one chunk outside the shell today. `npm run build` writes `dist/`: the page from `source/shell.html` with its title from the word list and the boot script inline, the stylesheet, and the app as hashed modules. The build refuses a page that loads anything from elsewhere or carries any inline script but the boot script, and gives the same bytes every time.
+- **Build:** esbuild (already used), ES modules with code splitting, so each screen and the library load only when used. Each screen is a chunk of its own, fetched the first time it opens (package 1.3), and the Temporal fallback another; the build test holds that nothing else arrives later, and the shell budget counts the shell with Today's chunk. `npm run build` writes `dist/`: the page from `source/shell.html` with its title from the word list and the boot script inline, the stylesheet, and the app as hashed modules. The build refuses a page that loads anything from elsewhere or carries any inline script but the boot script, and gives the same bytes every time.
 - **Offline:** a hand-written service worker of about a hundred lines: the app shell first, then each screen's files and the library as they are first used. The service worker is never a data authority (Study Director); an update waits for pending writes before it reloads, and messages crossing a worker boundary are validated.
 - **Installable:** a web app manifest with icons. It opens straight into the person's Today.
 - **Updates:** a new version waits for a reload, and one calm line says it is ready.
@@ -132,7 +136,7 @@ TypeScript stays strict (TypeScript 7, all current compiler flags), with type-aw
   - the smoke tests tied to the single file.
 
   The pure-logic tests of `tests/core.test.mjs` move with the code they test. Package 1.1 moved all of these into `legacy/`, where they still run (`npm run legacy:verify`) until 1.8 removes them.
-- **A start-up check** names any missing browser feature and asks for an update rather than failing silently.
+- **A start-up check** names any missing browser feature and asks for an update rather than failing silently. The features the app cannot start without are in `contracts/browser-features.ts` (IndexedDB, Temporal after its fallback, Web Crypto's `randomUUID` and `getRandomValues`, `Intl.Segmenter`); start-up probes them before it opens any storage (package 1.3). Web Locks, `BroadcastChannel`, `localStorage` and persistent storage are used where present and never required.
 - **Copy diagnostics** (Study Director, Practice Director): in More, one button copies plain text for whoever is helping. It holds the app's release, storage health, persistence status, counts per kind and the last 200 errors, and never any content (no foods, names or notes). It is how a problem on your mother's phone gets to you.
 
 ## 3. How the building is run
@@ -196,7 +200,7 @@ A session stops and asks when:
 | App shell and Today, compressed | Under 150 KB |
 | One person's data after a year | Under 5 MB |
 
-Each budget has a test. The harness is `tools/budgets.ts`, run by `tests/budgets.test.ts`: every budget is either measured or reported as to-do, naming the package that brings what it measures; the type makes a budget with neither a compile error. The limits themselves are in `contracts/performance-budgets.ts`.
+Each budget has a test. The harness is `tools/budgets.ts`, run by `tests/budgets.test.ts`: every budget is measured, measured in Chromium by a browser test the harness names (which judges it with the harness's own `judge`), or reported as to-do, naming the package that brings what it measures; the type makes a budget with none of these a compile error. The limits themselves are in `contracts/performance-budgets.ts`. A test that times the app in a browser runs alone, after the rest (`build/test.mts`), so other tests do not compete for the CPU. Tap response is measured with the CPU slowed four times, as on a phone (package 1.3).
 
 ### Tests follow what is at stake
 

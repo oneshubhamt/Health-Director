@@ -10,7 +10,9 @@ import { after, describe, it } from 'node:test';
 import { RUNTIME_DEPENDENCIES, TRANSITIVE_DEPENDENCIES } from '../contracts/dependency-inventory.ts';
 import { PRODUCTION_LIMITS } from '../contracts/production-limits.ts';
 import { en } from '../source/ui/kit/words/en.ts';
-import { buildApp, buildBoot, validatePage } from '../tools/build-app.ts';
+import { SCREEN_IDS } from '../source/ui/kit/routes.ts';
+import { TODAY_SCREEN } from '../tools/budgets.ts';
+import { buildApp, buildBoot, chunkClosure, validatePage } from '../tools/build-app.ts';
 import { packageOf } from '../tools/layers.ts';
 import { makeScratchDir } from '../tools/repo.ts';
 
@@ -104,14 +106,33 @@ describe('the built app', () => {
     assert.ok(fallback.inputs.some((input) => packageOf(input) === 'temporal-polyfill'));
   });
 
-  it('puts all of the app but the fallback in the shell, so the shell budget measures the app itself', () => {
-    const outside = first.chunks.filter((chunk) => !chunk.inShell);
-    assert.deepEqual(
-      outside.flatMap((chunk) => chunk.inputs.filter((input) => packageOf(input) === null)),
-      ['source/temporal-fallback.ts'],
-      'only the fallback is fetched later',
+  it('loads each screen only when it is opened: its own chunk, outside the shell', () => {
+    const screens = SCREEN_IDS.map((id) => `source/ui/places/${id}.ts`);
+    for (const screen of screens) {
+      const chunk = first.chunks.find((built) => built.entryPoint === screen);
+      assert.ok(chunk !== undefined, `${screen} has a chunk of its own`);
+      assert.equal(chunk.inShell, false, `${screen} is fetched when opened`);
+    }
+    assert.ok(first.chunks.some((chunk) => chunk.entryPoint === TODAY_SCREEN), 'the shell budget can find Today');
+  });
+
+  it('puts the rest of the app in the shell: what arrives later is the fallback and the screens, reached only by their imports', () => {
+    const shellChunks = first.chunks.filter((chunk) => chunk.inShell);
+    const lazy = new Set([RUNTIME_DEPENDENCIES['temporal-polyfill'].importedBy, ...SCREEN_IDS.map((id) => `source/ui/places/${id}.ts`)]);
+    // The shell loads later only the fallback and the screens, each by its dynamic import.
+    for (const chunk of shellChunks) {
+      for (const loaded of chunk.loads) {
+        const target = first.chunks.find((built) => built.path === loaded);
+        assert.ok(target?.entryPoint != null && lazy.has(target.entryPoint), `${chunk.path} loads ${loaded} only as a screen or the fallback`);
+      }
+    }
+    // Every chunk outside the shell arrives with one of those, never on its own.
+    const reached = new Set(
+      first.chunks.filter((chunk) => chunk.entryPoint !== null && lazy.has(chunk.entryPoint)).flatMap((chunk) => chunkClosure(first.chunks, chunk.path)),
     );
+    for (const chunk of first.chunks.filter((built) => !built.inShell)) assert.ok(reached.has(chunk.path), `${chunk.path} arrives with a screen or the fallback`);
     assert.ok(first.chunks.some((chunk) => chunk.inShell && chunk.inputs.includes('source/root.ts')), 'the composition root arrives with the entry');
+    assert.ok(first.chunks.some((chunk) => chunk.inShell && chunk.inputs.includes('source/ui/shell.ts')), 'the app shell arrives with the entry');
   });
 
   it('refuses to build anywhere but dist or .tmp', async () => {

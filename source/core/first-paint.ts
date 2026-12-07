@@ -73,3 +73,14 @@ export function paintFromSettings(settings: SettingValues, profile: ProfileId, m
     mirror,
   };
 }
+
+/**
+ * The text size one step smaller (`-1`) or larger (`1`) than `scale`, on the rules' steps
+ * (`RULES.textScaleStep`) and within their bounds. A size between steps moves to the next step.
+ */
+export function stepScale(scale: number, direction: -1 | 1): number {
+  const step = RULES.textScaleStep;
+  const from = clampScale(scale) / step;
+  const next = (direction === 1 ? Math.floor(from + 1e-9) + 1 : Math.ceil(from - 1e-9) - 1) * step;
+  return clampScale(next);
+}

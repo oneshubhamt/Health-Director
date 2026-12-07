@@ -99,13 +99,13 @@ Collected from the conversation, in the owner's terms.
 
 ### Presentations
 
-A presentation is plain data: which screens appear and in what order, what Today shows, the language, the text size, the Cheer level, and how many numbers appear. There is **one look**, in light and dark, for every presentation.
+A presentation is plain data: which screens appear and in what order, what Today shows, the text size it gives, the Cheer level, and how many numbers appear. There is **one look**, in light and dark, for every presentation. The language and light or dark are the person's own settings, chosen at first run and in settings, not part of a presentation (package 1.3).
 
 | Presentation | For | What they see |
 |---|---|---|
-| **Gym** | your friend | The same screens and flows as today's Health Director, in the new look (§7) |
+| **Gym** | your friend | The same screens and flows as today's Health Director, in the new look (§7): Today, Lifts, Body, More |
 | **Everything** | you | Today (slots, the workout, a nutrient summary), Food, Training, Body, More (§8) |
-| **Simple · सरल** | your mother | Hindi, very large text, one scrolling day of big cards, no tab bar, no numbers, no settings in sight (§6) |
+| **Simple · सरल** | your mother | Hindi (chosen at first run), very large text, one scrolling day of big cards, no tab bar, no numbers, no settings in sight (§6) |
 | **Care** (phase 5) | your sister, and you as doctor | The people you plan for, the libraries, a plan builder, how plans went |
 
 Your father picks whichever fits. A profile stores its presentation plus any changes to it.
@@ -113,11 +113,9 @@ Your father picks whichever fits. A profile stores its presentation plus any cha
 ```ts
 type PresentationId = 'gym' | 'everything' | 'simple';          // 'care' in phase 5
 
-interface Presentation {
+interface Presentation {          // source/domain/presentation.ts; the presets are in source/ui/presentations/
   id: PresentationId;
-  lang: 'en' | 'hi';
-  scale: number;                  // text and touch size; Simple is the largest
-  theme: 'auto' | 'light' | 'dark';
+  scale: number;                  // the text and touch size it gives when chosen; Simple is the largest
   places: PlaceId[];              // tab bar order; [] means no tab bar (Simple)
   today: SectionId[];             // what Today shows, in order
   numbers: 'none' | 'simple' | 'full';
@@ -126,13 +124,17 @@ interface Presentation {
 }
 ```
 
-- **Screens and Today sections are registered once.** Each declares the data it needs, and presentations name them by id. Changing where a button sits for one person changes data, not code.
+- **Screens and Today sections are registered once** (`source/ui/places/`). Each declares the data it needs, and presentations name them by id. Changing where a button sits for one person changes data, not code. A screen's code is fetched the first time it opens.
+- **Places:** `today`, `food`, `training` (called Lifts in Gym), `body`, `more`, plus settings, which every presentation reaches. Each has an address (`#/today`), so the browser's back and forward move between screens; an address the presentation does not reach goes to Today.
 - **First run:**
   1. Two big buttons: **हिंदी** and **English**.
   2. "Who is this for?", with the presentations as picture cards.
+
+  Nothing is stored until a presentation is chosen. The profile is then made with that language and presentation, the presentation's text size, the device's light or dark and time zone, and the name "Me" (मैं), which can be changed later. Nothing else is asked (§4).
+- **Settings basics** (package 1.3): language, light or dark, text size (in steps of an eighth), and who it is for. Each change shows at once, is saved behind it, and can be undone for a few seconds. Moving to another presentation also gives its text size.
 - **"Set up for someone else":** you pick Simple, choose her plan, add her reminders and hand her the phone.
-- **The For family door:** in the Simple presentation, settings sit behind a small "For family" door at the very bottom (for example, behind a long press).
-- Anyone can be moved to another presentation, or given one more screen, from settings.
+- **The For family door:** in the Simple presentation, settings sit behind a small "For family" door at the very bottom. Package 1.3 makes it a quiet link, which works by keyboard; whether it hides behind a long press is decided with your mother in phase 2.
+- Anyone can be moved to another presentation from settings. Giving someone one more screen, and changing Cheer or how many numbers appear, come with the screens and features they change (they are additions to the settings, not a change of format).
 
 ## 6. Your mother: the Simple presentation
 

@@ -4,9 +4,12 @@
  */
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it } from 'node:test';
 import { PERFORMANCE_BUDGETS } from '../contracts/performance-budgets.ts';
 import { MEASUREMENTS, budgetIds, judge } from '../tools/budgets.ts';
+import { ROOT } from '../tools/repo.ts';
 
 describe('performance budgets', () => {
   for (const id of budgetIds()) {
@@ -15,6 +18,14 @@ describe('performance budgets', () => {
     if (measurement.status === 'pending') {
       it(`${id}: ${budget.measures}`, { todo: `measured from package ${measurement.until}: ${measurement.why}` }, () => {
         assert.match(measurement.until, /^\d+\.\d+$/u);
+      });
+      continue;
+    }
+    if (measurement.status === 'in-browser') {
+      it(`${id}: ${budget.measures}, measured in Chromium by ${measurement.by}`, () => {
+        const test = fs.readFileSync(path.join(ROOT, measurement.by), 'utf8');
+        assert.ok(test.includes(`PERFORMANCE_BUDGETS.${id}`), `${measurement.by} judges ${id} against its budget`);
+        assert.match(test, /\bjudge\(/u, `${measurement.by} judges with the harness's own judge`);
       });
       continue;
     }

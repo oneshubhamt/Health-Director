@@ -7,6 +7,7 @@
  * A command is given as a list of steps, since a function cannot cross into the page.
  */
 
+import { DATABASES, STORES } from '../../contracts/canonical-identities.ts';
 import { ErrorLog } from '../../source/app/diagnostics.ts';
 import { createProfile } from '../../source/app/profiles.ts';
 import { Session } from '../../source/app/session.ts';
@@ -84,6 +85,10 @@ export interface Harness {
   raiseLayout(profile: string): Promise<number>;
   /** Closes every connection this page holds. */
   closeAll(): void;
+  /** Takes away the device's active-profile marker, as no command does: several people, none chosen. */
+  forgetActive(): Promise<void>;
+  /** Deletes a person's database, as a browser clearing site data does, leaving the device's list. */
+  removeDatabase(profile: string): Promise<void>;
 }
 
 declare global {
@@ -318,6 +323,31 @@ const harness: Harness = {
     sessions.clear();
     device?.close();
     device = null;
+  },
+
+  async forgetActive() {
+    harness.closeAll();
+    const database = await rawOpen(DATABASES.device.name);
+    try {
+      const transaction = database.transaction(STORES.device, 'readwrite');
+      transaction.objectStore(STORES.device).delete('active');
+      await done(transaction);
+    } finally {
+      database.close();
+    }
+  },
+
+  async removeDatabase(profile) {
+    harness.closeAll();
+    const request = indexedDB.deleteDatabase(personDatabaseName(profileOf(profile)));
+    await new Promise<void>((resolve, reject) => {
+      request.addEventListener('success', () => {
+        resolve();
+      });
+      request.addEventListener('error', () => {
+        reject(request.error ?? new Error('The database was not deleted.'));
+      });
+    });
   },
 };
 

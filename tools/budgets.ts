@@ -15,19 +15,33 @@ import { readKind, type AnyKind } from '../source/domain/kinds.ts';
 import { dayText, instantText } from '../source/domain/time.ts';
 import { NOTE, TALLY } from '../tests/fixtures/kinds.ts';
 import { Seeded } from '../tests/fixtures/random.ts';
-import { buildApp } from './build-app.ts';
+import { buildApp, chunkClosure } from './build-app.ts';
 import { makeScratchDir } from './repo.ts';
 
 export type Measurement =
   | { readonly status: 'measured'; readonly how: string; readonly measure: () => Promise<number> }
+  /**
+   * Measured in Chromium by a browser test (`by`), which judges it against its budget with `judge`. The
+   * Node project that runs this harness has no DOM, so Playwright's types cannot reach it.
+   */
+  | { readonly status: 'in-browser'; readonly how: string; readonly by: string }
   | { readonly status: 'pending'; readonly until: string; readonly why: string };
 
-/** The compressed size of what must arrive before the app can show (gzip at its default level). */
+/** The screen every presentation opens on, which the shell budget counts with the shell. */
+export const TODAY_SCREEN = 'source/ui/places/today.ts';
+
+/**
+ * The compressed size of what must arrive before Today can show (gzip at its default level): the shell
+ * (the page, its stylesheet, the entry and its static imports) and Today's own chunks.
+ */
 export async function measureShellCompressed(): Promise<number> {
   const scratch = makeScratchDir('budget-shell');
   try {
     const built = await buildApp({ outDir: path.join(scratch, 'out') });
-    return built.shell
+    const today = built.chunks.find((chunk) => chunk.entryPoint === TODAY_SCREEN);
+    if (today === undefined) throw new Error(`The build has no chunk for ${TODAY_SCREEN}.`);
+    const files = new Set([...built.shell, ...chunkClosure(built.chunks, today.path)]);
+    return [...files]
       .map((file) => zlib.gzipSync(fs.readFileSync(path.join(built.outDir, file))).byteLength)
       .reduce((sum, bytes) => sum + bytes, 0);
   } finally {
@@ -102,9 +116,11 @@ export const MEASUREMENTS: { readonly [K in BudgetId]: Measurement } = {
       'with Playwright, from a warm cache, with the CPU slowed to a phone.',
   },
   tapResponse: {
-    status: 'pending',
-    until: '1.3',
-    why: 'The first controls arrive with first run (1.3). Measured in Chromium with Playwright, tap to next frame.',
+    status: 'in-browser',
+    how:
+      'In Chromium with the CPU slowed four times, as on a phone: from a tap (its event time) to the next frame after the ' +
+      'page shows its answer, for each kind of control: a first-run button, a tab, a setting and Undo. The slowest counts.',
+    by: 'tests/browser/taps.test.ts',
   },
   yearOfFacts: {
     status: 'pending',
@@ -113,7 +129,9 @@ export const MEASUREMENTS: { readonly [K in BudgetId]: Measurement } = {
   },
   shellCompressed: {
     status: 'measured',
-    how: 'Build into a scratch folder; gzip the page, its stylesheet, the entry and its static imports; add them up.',
+    how:
+      "Build into a scratch folder; gzip the page, its stylesheet, the entry and its static imports, and Today's chunk " +
+      'with its static imports; add them up.',
     measure: measureShellCompressed,
   },
   personYear: {
