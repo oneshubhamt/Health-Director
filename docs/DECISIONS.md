@@ -58,6 +58,8 @@ Newest last. Reversals are marked.
 | 7 Dec 2026 | Development-only test tools `fake-indexeddb` and `playwright` approved (never shipped). Home-screen name: "Health Director", short name "Health". |
 | 7 Dec 2026 | Firebase project id **`thehealth-director`** (address `thehealth-director.web.app`); the app's name stays "Health Director". A project id cannot be changed after creation. |
 | 7 Dec 2026 | **The app is named SwasthOS** (स्वस्थ, "healthy"), as both its full name and the name under the home-screen icon. The Firebase project id is **`swasthos`** (address `swasthos.web.app`). These replace "Health Director" / "Health" and `thehealth-director`. The repository and the planning documents keep "Health Director" as the project's working name; the legacy app keeps its title until package 1.8 retires it. |
+| 7 Dec 2026 | Package 1.1: **`@types/node` 26.6.11** is added as a development dependency, so the node compiler project knows Node 26's API (owner: yes). It never ships. |
+| 7 Dec 2026 | Package 1.1: a fourth compiler project, **`pure`** (ES2022 only: no DOM, no Node), checks `domain/`, `core/`, `content/` and `contracts/`, so the compiler itself keeps screens and storage out of the pure code ([BUILD §2](BUILD.md); owner: yes). |
 
 ### Open
 

@@ -1,9 +1,9 @@
 {
-  "plugins": [
-    "typescript"
-  ],
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "import", "unicorn", "oxc", "eslint"],
   "categories": {
-    "correctness": "off"
+    "correctness": "error",
+    "suspicious": "error"
   },
   "rules": {
     "typescript/no-explicit-any": "error",
@@ -12,8 +12,51 @@
     "typescript/no-unsafe-call": "error",
     "typescript/no-unsafe-member-access": "error",
     "typescript/no-unsafe-return": "error",
+    "typescript/no-unsafe-type-assertion": "error",
+    "typescript/no-unsafe-enum-comparison": "error",
+    "typescript/no-unsafe-unary-minus": "error",
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
-    "typescript/switch-exhaustiveness-check": "error"
-  }
+    "typescript/await-thenable": "error",
+    "typescript/require-await": "error",
+    "typescript/return-await": "error",
+    "typescript/only-throw-error": "error",
+    "typescript/prefer-promise-reject-errors": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "typescript/strict-boolean-expressions": "error",
+    "typescript/no-unnecessary-condition": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-base-to-string": "error",
+    "typescript/restrict-template-expressions": "error",
+    "typescript/restrict-plus-operands": "error",
+    "typescript/no-implied-eval": "error",
+    "typescript/no-array-delete": "error",
+    "typescript/no-redundant-type-constituents": "error",
+    "typescript/no-duplicate-type-constituents": "error",
+    "typescript/use-unknown-in-catch-callback-variable": "error",
+    "typescript/no-deprecated": "error",
+    "import/no-cycle": "error",
+    // Array#toSorted is ES2023; every project's library is ES2022 (BUILD §2), so sorting a fresh array stays allowed.
+    "unicorn/no-array-sort": "off",
+    "eslint/no-console": "error"
+  },
+  "overrides": [
+    {
+      "files": ["build/**", "tools/**", "tests/**"],
+      "rules": {
+        "eslint/no-console": "off"
+      }
+    },
+    {
+      // node:test's describe and it return promises that the runner itself awaits (typescript-eslint's documented setting).
+      "files": ["**/*.test.ts", "**/*.test.mts"],
+      "rules": {
+        "typescript/no-floating-promises": [
+          "error",
+          { "allowForKnownSafeCalls": [{ "from": "package", "name": ["describe", "it", "suite", "test"], "package": "node:test" }] }
+        ]
+      }
+    }
+  ]
 }

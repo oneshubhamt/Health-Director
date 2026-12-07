@@ -1,0 +1,40 @@
+/*
+ * The base stylesheet for the empty shell. The design kit (package 1.4) replaces it with colour roles,
+ * type, spacing and motion tokens. Until then the page uses the system's own colours, which follow
+ * the theme the boot script sets, so there is no flash in either theme.
+ */
+
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  font-size: calc(100% * var(--scale, 1));
+  line-height: 1.5;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: Canvas;
+  color: CanvasText;
+}
+
+#app {
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.75rem;
+}
+
+p {
+  margin: 0;
+}

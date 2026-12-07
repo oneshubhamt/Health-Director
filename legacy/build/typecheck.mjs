@@ -45,12 +45,20 @@ function walkFiles(dir, prefix = '') {
   return results.sort();
 }
 
+// The legacy app lives in legacy/ and shares the repository root's node_modules,
+// so look for the tool in each directory from rootDir upwards.
 function binPath(rootDir, tool) {
   const suffix = process.platform === 'win32' ? '.cmd' : '';
-  const local = path.join(rootDir, 'node_modules', '.bin', `${tool}${suffix}`);
-  if (fs.existsSync(local)) return local;
-  const fallback = path.join(DEFAULT_ROOT, 'node_modules', '.bin', `${tool}${suffix}`);
-  if (fs.existsSync(fallback)) return fallback;
+  for (const start of [rootDir, DEFAULT_ROOT]) {
+    let dir = path.resolve(start);
+    for (;;) {
+      const candidate = path.join(dir, 'node_modules', '.bin', `${tool}${suffix}`);
+      if (fs.existsSync(candidate)) return candidate;
+      const parent = path.dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+  }
   throw new Error(`Missing ${tool} binary in node_modules/.bin. Run "npm install" first.`);
 }
 

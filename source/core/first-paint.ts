@@ -1,0 +1,54 @@
+/**
+ * What the first paint looks like, worked out from the startup mirror (BUILD §2, DATA §2).
+ *
+ * The early boot script applies this before any storage is opened, so the page appears in the
+ * person's language, theme and size at once. Without a usable mirror (first run, cleared storage,
+ * a newer version's mirror) the page starts from the first-run defaults.
+ */
+
+import type { Language, PresentationId, Theme } from '../domain/choices.ts';
+import type { MirrorReading, MirrorStatus } from '../domain/startup-mirror.ts';
+import { RULES } from './rules.ts';
+
+export interface FirstPaint {
+  readonly lang: Language;
+  readonly theme: Theme;
+  readonly scale: number;
+  /** `null` until someone has chosen a presentation (first run). */
+  readonly presentation: PresentationId | null;
+  /** The active profile's storage scope, a hint until IndexedDB confirms it. `null` on first run. */
+  readonly profileScope: string | null;
+  /** What reading the mirror found, kept for diagnostics. */
+  readonly mirror: MirrorStatus;
+}
+
+/** Before first run there are no choices: English, the device's theme, the base size. */
+export function firstRunPaint(mirror: MirrorStatus): FirstPaint {
+  return {
+    lang: 'en',
+    theme: 'auto',
+    scale: RULES.textScaleMin,
+    presentation: null,
+    profileScope: null,
+    mirror,
+  };
+}
+
+/** Keeps a scale within the rules' bounds; anything that is not a finite number becomes the base size. */
+export function clampScale(scale: number): number {
+  if (!Number.isFinite(scale)) return RULES.textScaleMin;
+  return Math.min(RULES.textScaleMax, Math.max(RULES.textScaleMin, scale));
+}
+
+export function planFirstPaint(reading: MirrorReading): FirstPaint {
+  if (reading.status !== 'read') return firstRunPaint(reading.status);
+  const { mirror } = reading;
+  return {
+    lang: mirror.lang,
+    theme: mirror.theme,
+    scale: clampScale(mirror.scale),
+    presentation: mirror.presentation,
+    profileScope: mirror.profile,
+    mirror: 'read',
+  };
+}

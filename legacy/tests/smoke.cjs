@@ -166,8 +166,15 @@ async function runSourceChecks(rootDir, html) {
   check(fs.existsSync(mainTsPath), 'Canonical source/main.ts entrypoint exists');
 
   const buildPath = path.join(rootDir, 'build', 'build.mjs');
-  const esbuildPkg = path.join(rootDir, 'node_modules', 'esbuild', 'package.json');
-  if (fs.existsSync(buildPath) && fs.existsSync(esbuildPkg)) {
+  // esbuild is installed at the repository root, above legacy/; resolve it the way Node does.
+  let esbuildFound = false;
+  try {
+    require.resolve('esbuild/package.json', { paths: [rootDir] });
+    esbuildFound = true;
+  } catch {
+    esbuildFound = false;
+  }
+  if (fs.existsSync(buildPath) && esbuildFound) {
     const prevCwd = process.cwd();
     let rendered;
     try {

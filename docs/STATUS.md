@@ -4,6 +4,47 @@ Kept by each session, at its end. Newest note first. The plan is in [PLAN.md](PL
 
 ## Now
 
+**Package 1.1 Ground is done (7 Dec 2026),** on `working`.
+
+*Proof:* `npm run check` passes on Node 26.12.1 and npm 12.2.1, in about 5 seconds:
+
+| Gate | Result |
+|---|---|
+| toolchain | Node, npm and every installed tool at its pinned version |
+| typecheck | 64 TypeScript files admitted (43 new, 21 in `legacy/`); the four projects type-check |
+| lint | 43 files, type-aware, no findings |
+| test | 89 tests: 85 pass, and 4 budgets reported as to-do with the package that measures them |
+| build | `dist/`: boot script 2,336 bytes inline (limit 3,000); app 1,470 bytes; stylesheet 468 bytes |
+| legacy:verify | the gym tracker's types, typed lint, byte check, smoke checks and 26 unit tests |
+
+*A wrong import arrow fails the test.* Adding `import type { RuleId } from '../core/rules.ts'` to `source/domain/startup-mirror.ts` passed types and lint, then failed the dependency-direction test ("domain may not import core") and stopped `npm run check` at `test`. The file was restored. The negative probes keep four wrong arrows failing for good (type-only, dynamic, re-export, a package), beside faults for each compiler project and the linter.
+
+*Screens:* the empty shell (its name and one line, in the system's colours until the design kit) at 390, 820 and 1440 px, light and dark. Also from the startup mirror: Hindi, dark and text at 1.375 on a light system; light and text at 2 on a dark system; a newer version's mirror (held: first-run defaults); a corrupt mirror (first-run defaults). No console errors, nothing loaded from elsewhere, no sideways scrolling.
+
+*Built:*
+- today's app in `legacy/` (`npm run legacy:verify`);
+- the layout of [BUILD §1](BUILD.md);
+- the pinned toolchain, with a `pure` project beside browser, service-worker and node;
+- `contracts/`;
+- `core/rules.ts`;
+- the word list with the Simple check;
+- the startup-mirror codec and reader;
+- the early boot script;
+- the empty shell, with the build into `dist/`;
+- the dependency-direction test;
+- the budget harness: the shell measures 2,370 bytes compressed of 150 KB;
+- negative probes for each gate.
+
+*Left for later packages, or to note:*
+- **1.2:** the mirror's writer and repair, storage health, the databases' layout versions and the kinds' format numbers (the ledger's `layouts` and `kinds` are empty), and the test that every store and key in use is listed. Tests of `data/` over `fake-indexeddb` will need IndexedDB's types, which the node project (Node's libraries, no DOM) lacks: either a test project with the DOM, or the DOM's types in the node project. `fake-indexeddb` and `playwright` (decision F) are not installed yet; they arrive with the code that uses them.
+- **Budgets still to measure:** one person's year of data (1.2), tap response (1.3), a year of facts (1.5), offline start (1.7).
+- **Hindi:** the shell's one line, "नया ऐप बन रहा है।", awaits the owner's eye; package 1.3 replaces it.
+- **The layers:** `ui` reaches the library through `app`, not directly. If the art of 1.4–1.5 needs `ui/art` to read `content/`, that arrow is added in `tools/layers.ts` with its reason.
+- **Study Director's code** was not opened this session (adding the repository was refused), so the contracts and the boot script follow [REFERENCES.md](REFERENCES.md) and this folder's descriptions of it.
+- **The gym tracker's page** is now `legacy/index.html` on `working`; `main` is unchanged.
+
+**Next:** package 1.2.
+
 **Phase 0 is done (7 Dec 2026):**
 
 - the master plan is split into this folder's documents;
@@ -11,7 +52,7 @@ Kept by each session, at its end. Newest note first. The plan is in [PLAN.md](PL
 - the licences are checked ([NUTRITION.md §2](NUTRITION.md));
 - the nutrient registry is specified ([NUTRITION.md §3](NUTRITION.md)).
 
-**Next:** phase 1, starting with package 1.1 below.
+Next was phase 1, starting with package 1.1.
 
 ## Waiting on the owner
 
@@ -30,7 +71,7 @@ Kept by each session, at its end. Newest note first. The plan is in [PLAN.md](PL
 
 Later, at their own phases: typefaces (1.4, on real screens, after a reading test with your mother); your mother's digits and content, and your sister's exercises (phase 2); your own slots, foods and targets, and the deeper nutrient discussion (phase 3).
 
-Nothing blocks package 1.1. Package 1.1 installs the pinned Node 26.12.1 with `nvm` (this environment has Node 22.23); if that is blocked, the session says so.
+Nothing blocks package 1.2. Sessions need Node 26.12.1 and npm 12.2.1 (`.node-version`); where Node 22 is the default, `nvm install 26.12.1` and then `npm ci`.
 
 ## 1. Phases
 
@@ -53,7 +94,7 @@ Each package is one session's work. To start one, write: "Build package 1.N of d
 
 | Package | Builds | Read first | Done when |
 |---|---|---|---|
-| **1.1 Ground** | Today's app moved to `legacy/` (approved). The new layout ([BUILD §1](BUILD.md)). The pinned toolchain (Node 26.12.1, npm 12.2.1, TypeScript 7.0.2, oxlint, esbuild) with one compiler project per environment ([BUILD §2](BUILD.md)). `contracts/`. The early boot script. The dependency-direction test. `core/rules.ts`. The typed English/Hindi word list, with the Simple word-limit check. The budget tests' harness. | BUILD | `npm run check` passes on an empty app shell; a wrong import arrow fails the test |
+| **1.1 Ground** (done, 7 Dec) | Today's app moved to `legacy/` (approved). The new layout ([BUILD §1](BUILD.md)). The pinned toolchain (Node 26.12.1, npm 12.2.1, TypeScript 7.0.2, oxlint, esbuild) with one compiler project per environment ([BUILD §2](BUILD.md)). `contracts/`. The early boot script. The dependency-direction test. `core/rules.ts`. The typed English/Hindi word list, with the Simple word-limit check. The budget tests' harness. | BUILD | `npm run check` passes on an empty app shell; a wrong import arrow fails the test |
 | **1.2 Data** | The table of kinds with codecs and format numbers. The IndexedDB device and per-person databases. The one write path. Web Locks and `BroadcastChannel`. The `localStorage` startup mirror and storage health. `navigator.storage.persist()`. The registry of storage names. Simple undo. Sync readiness ([DATA §2](DATA.md)): per-kind sync declarations, the per-device change counter, a `rev` vector on every record and fact, write-path observers, and the recovery marker. Copy diagnostics. | DATA | Unit and browser tests: a write is whole or not at all; newer-format data is left untouched; the mirror is never read as the truth; undo restores |
 | **1.3 Shell and presentations** | The router. Registries of places and Today sections. The Gym, Everything and Simple presets. First run (language, who it is for). Settings basics. The start-up capability check. | PLAN §5 | Each preset opens its own screens; first run works by touch and keyboard |
 | **1.4 Design kit** | Colour roles (light and dark), type, spacing and motion tokens. Self-hosted fonts. Components. SVG charts (line, bar, spark, ring, band, heatmap, week strip). The development-only kit gallery. | PLAN §12, §13 | The gallery shows every component in both themes and at the Simple scale; contrast checks pass |

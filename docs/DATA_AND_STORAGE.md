@@ -1,8 +1,10 @@
 # Data and storage
 
 > **Today's code.** This page describes the current gym tracker. The redesign is planned in [MASTER_PLAN.md](MASTER_PLAN.md); this page is retired at package 1.8 ([STATUS.md](STATUS.md)).
+>
+> Since package 1.1 the gym tracker lives in [`legacy/`](../legacy/), and every path on this page is relative to it: `source/` means `legacy/source/`, `build/` means `legacy/build/`, and so on. Its checks run with `npm run legacy:verify` (and as the last step of `npm run check`).
 
-All application state lives locally in browser `localStorage` under the preserved key declared in [`source/core/storage.ts`](../source/core/storage.ts):
+All application state lives locally in browser `localStorage` under the preserved key declared in [`source/core/storage.ts`](../legacy/source/core/storage.ts):
 
 ```ts
 export const KEY = 'platelog.v1';
@@ -12,7 +14,7 @@ export const KEY = 'platelog.v1';
 
 ## State shape (`AppState` / `S`)
 
-Defined in [`source/types.ts`](../source/types.ts) and initialized by `createDefaultState()` in [`source/core/storage.ts`](../source/core/storage.ts):
+Defined in [`source/types.ts`](../legacy/source/types.ts) and initialized by `createDefaultState()` in [`source/core/storage.ts`](../legacy/source/core/storage.ts):
 
 ```ts
 interface AppState {
@@ -61,8 +63,8 @@ interface AppState {
 
 ## Progression, streaks, and strength standards
 
-- Pure calculation helpers live in [`source/core/metrics.ts`](../source/core/metrics.ts) (`agg()`, `target()`, `sug()`, `streak()`, `e1()`, `stdAt()`, `pct()`, `pctG()`, `dotsScore()`, `formatPlates()`, `parseQuickLog()`, `matchQuickExercise()`).
-- `STD`, `STDL`, `PC`, `LV`, `DOTS_COEFF`, and `PULLUP_THRESHOLDS` live in [`source/data/standards.ts`](../source/data/standards.ts):
+- Pure calculation helpers live in [`source/core/metrics.ts`](../legacy/source/core/metrics.ts) (`agg()`, `target()`, `sug()`, `streak()`, `e1()`, `stdAt()`, `pct()`, `pctG()`, `dotsScore()`, `formatPlates()`, `parseQuickLog()`, `matchQuickExercise()`).
+- `STD`, `STDL`, `PC`, `LV`, `DOTS_COEFF`, and `PULLUP_THRESHOLDS` live in [`source/data/standards.ts`](../legacy/source/data/standards.ts):
   - `STD` embeds body-weight strength tables (March 2026 Strength Level community thresholds) for `Bench Press`, `Squat`, `Deadlift`, and `Overhead Press` by sex (`m` / `f`), linearly interpolated on the latest logged `bw` (`stdAt()`).
   - Working sets up to 12 reps (`!l.wu && l.r <= 12`) convert to estimated 1RM via Epley (`w * (1 + r / 30)`).
   - `stdExtra()` (`source/ui/body-standards.ts`) computes powerlifting Total and DOTS score (`dotsScore()`) when `Squat`, `Bench Press`, and `Deadlift` are all logged, plus community-wide `Pull-up` added-weight standards (`(bw + l.w) * (1 + l.r / 30) - bw` scored via `pctG()` against `PULLUP_THRESHOLDS`).

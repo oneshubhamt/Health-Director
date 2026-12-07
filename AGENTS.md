@@ -2,7 +2,7 @@
 
 These rules apply to every AI coding agent working in this repository. The repository owner's explicit instruction in the current conversation is the only thing that overrides them.
 
-**Health Director is being redesigned.** Start at [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md), then read [docs/STATUS.md](docs/STATUS.md) for where the building stands and which work package is next. The redesign documents in `docs/` are the authority for what is being built. Until package 1.8, today's code (the gym tracker) is still in place; its rules are at the end of this file.
+**Health Director is being redesigned.** Start at [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md), then read [docs/STATUS.md](docs/STATUS.md) for where the building stands and which work package is next. The redesign documents in `docs/` are the authority for what is being built. Until package 1.8, today's code (the gym tracker) lives on in `legacy/`; its rules are at the end of this file.
 
 ## Branches and automatic sync
 
@@ -10,8 +10,8 @@ These rules apply to every AI coding agent working in this repository. The repos
 - The owner has pre-authorized AI sessions to **automatically commit and push** completed, verified work on `working` to `origin/working` (so local progress stays backed up in GitHub).
 - Before committing and pushing on `working`:
   - Preserve any unrelated or unexplained user edits (check `git status` and `git diff` first; stage only the intended changes).
-  - Run the checks for what changed (today: `npm run verify`, and `npm run build` when `source/` changed) and confirm they pass.
-  - Ensure no secrets, credentials, `node_modules/`, `dist/`, generated QA output or personal backups are staged.
+  - Run `npm run check` (every gate, the legacy app's own checks included) and confirm it passes. It needs Node 26.12.1 and npm 12.2.1 (`.node-version`; with `nvm`: `nvm install 26.12.1`).
+  - Ensure no secrets, credentials, `node_modules/`, `dist/`, `.tmp/`, generated QA output or personal backups are staged.
 - Never force-push, rebase or amend commits on a shared branch unless the owner asks or you created that branch in the current task and nobody else uses it.
 - Never delete `main`. Never delete branches or tags you did not create in the current task.
 - Never merge, approve or close a pull request unless asked.
@@ -59,20 +59,20 @@ These are set out in [docs/BUILD.md](docs/BUILD.md) §1; all of them hold from p
 3. Every kind of record and fact is declared once, in `domain/`, with its codec and format number.
 4. Dependencies point one way: `ui` → `app` → `core` → `domain` ← `data`. A test enforces it.
 5. Nothing that can be worked out is stored.
-6. Every number lives in `core/rules.ts`, with its reason and source. Reference tables live in `content/`, with their source.
+6. Every number lives in `core/rules.ts`, with its reason and source; engineering limits and budgets live in `contracts/` the same way ([docs/BUILD.md](docs/BUILD.md) §2). Reference tables live in `content/`, with their source.
 7. Every word on screen comes from the typed English/Hindi word list. Simple-presentation labels respect the word limit.
 8. Presentations are data.
 9. TypeScript stays strict (TypeScript 7, every current compiler flag), with type-aware linting: no `any`, and no `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`.
 
 ## Today's code, until package 1.8
 
-These rules keep the current gym tracker working until the new app replaces it.
+These rules keep the current gym tracker working until the new app replaces it. It lives in `legacy/`, with its own `tsconfig.json` and `.oxlintrc.json`, and shares the root `node_modules/`.
 
-- `source/` is today's authoritative code; `index.html` is generated from it by `build/build.mjs`. **Never hand-edit `index.html`.** Change `source/`, run `npm run build`, then `npm run verify`.
-- Weights are stored in kilograms; `U()` and `K()` in `source/core/format.ts` convert for display and input.
-- `KEY = 'platelog.v1'` stays declared as `export const KEY = 'platelog.v1'` in `source/core/storage.ts`, so the build keeps the literal `KEY='platelog.v1'`.
-- No `.js`, `.jsx`, `.mjs` or `.cjs` files under `source/`.
-- Keep the `<!-- HD:CSS -->` and `<!-- HD:JS -->` markers, the 13 required landmark IDs and the 4 `data-t` tabs in `source/app.html`. Never put `</style` in `source/styles.css` or `</script` in bundled JavaScript.
-- Chart.js 4.4.1 is loaded from a CDN as `window.Chart`, typed structurally in `source/types.ts`.
-- Commands: `npm run check:types`, `npm run build`, `npm run verify` (types, typed lint, byte check of `index.html`, smoke tests, unit tests), `npm test`.
+- `legacy/source/` is today's authoritative code; `legacy/index.html` is generated from it by `legacy/build/build.mjs`. **Never hand-edit `legacy/index.html`.** Change `legacy/source/`, run `npm run legacy:build`, then `npm run legacy:verify`.
+- Weights are stored in kilograms; `U()` and `K()` in `legacy/source/core/format.ts` convert for display and input.
+- `KEY = 'platelog.v1'` stays declared as `export const KEY = 'platelog.v1'` in `legacy/source/core/storage.ts`, so the build keeps the literal `KEY='platelog.v1'`.
+- No `.js`, `.jsx`, `.mjs` or `.cjs` files under `legacy/source/`.
+- Keep the `<!-- HD:CSS -->` and `<!-- HD:JS -->` markers, the 13 required landmark IDs and the 4 `data-t` tabs in `legacy/source/app.html`. Never put `</style` in `legacy/source/styles.css` or `</script` in bundled JavaScript.
+- Chart.js 4.4.1 is loaded from a CDN as `window.Chart`, typed structurally in `legacy/source/types.ts`. (The new app loads nothing from a CDN.)
+- Commands: `npm run legacy:build`, `npm run legacy:verify` (types, typed lint, byte check of `legacy/index.html`, smoke tests, unit tests), `npm run legacy:test`. `npm run check` runs `legacy:verify` as its last step.
 - Today's code is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DATA_AND_STORAGE.md](docs/DATA_AND_STORAGE.md).

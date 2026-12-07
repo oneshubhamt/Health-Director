@@ -1,11 +1,14 @@
 # Build: the shape of the code, and how it is built and run
 
-Part of the Health Director redesign. Start at [MASTER_PLAN.md](MASTER_PLAN.md). Nothing here is built until [STATUS.md](STATUS.md) says so; until then, today's code is described by [ARCHITECTURE.md](ARCHITECTURE.md) and [DATA_AND_STORAGE.md](DATA_AND_STORAGE.md).
+Part of the Health Director redesign. Start at [MASTER_PLAN.md](MASTER_PLAN.md). Nothing here is built until [STATUS.md](STATUS.md) says so; package 1.1 built the layout and the rules' checks (§1) and the toolchain, contracts, boot script and build (§2). Today's code, now in `legacy/`, is described by [ARCHITECTURE.md](ARCHITECTURE.md) and [DATA_AND_STORAGE.md](DATA_AND_STORAGE.md).
 
 ## 1. The shape of the code
 
 ```text
 source/
+  boot.ts        the early boot script (§2), inlined first in the page
+  main.ts        the app's entry: the composition root, the one module that wires data to the rest
+  shell.html     the HTML shell the build fills in
   domain/        the table of kinds: fields, codecs, format numbers
   core/          pure: no screen, no storage, no clock (the date is passed in), no randomness
     rules.ts     every threshold and number, named, with its reason and source
@@ -22,21 +25,44 @@ source/
   ui/art/        the jointed figure and muscle shapes
   ui/places/     screens: today, food, training (lifts), body, more
   ui/presentations/  gym, everything, simple (data only)
+  worker/        the service worker (package 1.7)
 content/         the library: nutrients, foods, dishes, supplements, exercises, plans, reference tables, art
+contracts/       the executable contracts (§2)
+build/           what `npm run` runs: toolchain, typecheck, lint, test, build, check
+tools/           what the build and the tests share: projects, layers, the app build, budgets
+tests/           tests of the whole repository: dependency direction, contracts, budgets, build, negative probes
+legacy/          today's gym tracker, until package 1.8
 ```
+
+Tests sit beside the code they test (`rules.test.ts` next to `rules.ts`); `tests/` holds only what spans the repository.
 
 **The rules of the code:**
 
-1. `core` is pure. The same inputs always give the same result.
+1. `core` is pure. The same inputs always give the same result. The `pure` compiler project (§2) checks `domain/`, `core/`, `content/` and `contracts/` without the DOM or Node, so a screen or storage there does not compile; the dependency test also refuses the clock and chance in them (`Date.now()`, `new Date()`, `Math.random()`).
 2. A screen never writes to storage; it issues a command, which writes in one transaction, whole or not at all.
 3. Every kind is declared once, in `domain/`.
-4. Dependencies point one way: `ui` → `app` → `core` → `domain` ← `data`. A test reads the import graph and fails on a wrong arrow.
+4. Dependencies point one way: `ui` → `app` → `core` → `domain` ← `data`. A test reads the import graph and fails on a wrong arrow. The graph is the compiler's own (`tsc --listFilesOnly --explainFiles`), so type-only imports, re-exports and dynamic imports count. The layers (`tools/layers.ts`; the test is `tests/dependency-direction.test.ts`):
+
+   | Layer | Where | May import |
+   |---|---|---|
+   | contracts | `contracts/` | nothing |
+   | domain | `source/domain/` | contracts |
+   | content | `content/` | domain, contracts |
+   | core | `source/core/` | domain, contracts |
+   | data | `source/data/` | domain, contracts |
+   | app | `source/app/` | core, domain, content, contracts |
+   | ui | `source/ui/` | app, core, domain, contracts |
+   | worker | `source/worker/` | core, domain, contracts |
+   | entry | `source/main.ts`, `source/boot.ts` | ui, app, core, data, domain, contracts |
+   | tooling | `build/`, `tools/`, `tests/`, every `*.test.ts` | anything |
+
+   App code imports no package, nothing from `legacy/` and no tooling, and a file in no layer fails.
 5. Nothing that can be worked out is stored.
-6. Every number lives in `core/rules.ts`. Reference tables live in `content/` with their sources.
-7. Every word on screen comes from the typed word list. `hi.ts` must have every key of `en.ts`, so a missing Hindi word is a compile error. Simple-presentation labels are checked for the word limit.
+6. Every number lives in `core/rules.ts`. Reference tables live in `content/` with their sources. Numbers that decide what the app does are in `core/rules.ts`; engineering limits and budgets are in `contracts/production-limits.ts` and `contracts/performance-budgets.ts` (§2). Each value's note (unit, reason, source) sits in a separate object (`RULE_NOTES`, `LIMIT_NOTES`), typed so a value without a note does not compile, and kept apart so the reasons never ship to the browser.
+7. Every word on screen comes from the typed word list. `hi.ts` must have every key of `en.ts`, so a missing Hindi word is a compile error. Simple-presentation labels are checked for the word limit. The list is in `source/ui/kit/words/`; English declares the keys and `hi.ts` is typed by them, so a missing or extra key fails to compile. Simple labels are the keys starting `simple.`: each must be plain text (no values, since Simple shows no numbers) of at most `RULES.simpleLabelMaxWords` words, in both languages; a test checks them.
 8. Presentations are data.
 
-TypeScript stays strict (TypeScript 7, all current compiler flags), with type-aware linting.
+TypeScript stays strict (TypeScript 7, all current compiler flags), with type-aware linting. The type gate refuses any comment that switches a check off (`@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, lint-disable comments).
 
 **Copied from Ayana, only when a package needs it,** and recorded in `PROVENANCE.md`: small pure helpers (for example the repeat-rule expansion and the quota periods). For the later fasting-days programme: astronomy. Never its screens, words or look.
 
@@ -46,19 +72,28 @@ TypeScript stays strict (TypeScript 7, all current compiler flags), with type-aw
   - Node 26.12.1 (`.node-version`) and npm 12.2.1 (`packageManager`);
   - TypeScript 7.0.2;
   - oxlint 1.89.0 with its TypeScript 7 backend 7.0.2005;
-  - esbuild;
-  - an exact lockfile.
+  - esbuild 0.25.12;
+  - `@types/node` 26.6.11, for the node project (owner, 7 Dec 2026);
+  - an exact lockfile, with `engine-strict` and `save-exact` in `.npmrc`. npm 12 runs no install scripts; esbuild's is refused in `allowScripts` and is not needed.
 
-  Nothing in the toolchain ships to the browser.
+  Nothing in the toolchain ships to the browser. `npm run toolchain` (the first step of `npm run check`) checks the running Node and npm and every installed version against `contracts/dependency-inventory.ts`, which a test holds equal to `package.json` and the lockfile.
 - **One compiler project per environment**, sharing `tsconfig.base.json` with every strict flag:
 
   | Project | For | Libraries |
   |---|---|---|
-  | browser | The app | ES2022 + DOM |
-  | service-worker | The worker | ES2022 + WebWorker |
-  | node | `tools/` and tests | ES2022 + Node 26 |
+  | pure | `source/domain/`, `source/core/`, `content/`, `contracts/` (rule 1; owner, 7 Dec 2026) | ES2022 only |
+  | browser | The rest of `source/`: the app | ES2022 + DOM |
+  | service-worker | `source/worker/`: the worker | ES2022 + WebWorker |
+  | node | `build/`, `tools/`, `tests/` and every `*.test.ts` | ES2022 + Node 26 |
 
-  `build/typecheck.mts` lists every first-party `.ts` file and fails on any file no project checks, so nothing slips in unchecked. Negative probes prove that the type, lint and dependency gates really fail on the faults they guard.
+  Each file has one home project, decided by where it lives (`tools/projects.ts`). A root `tsconfig.json` lists the four as references, for editors and the type-aware linter; it checks nothing itself. `legacy/` keeps its own project until 1.8. The base includes what lets Node 26 run the TypeScript files directly, with no build step for tooling: `erasableSyntaxOnly`, `verbatimModuleSyntax` and `allowImportingTsExtensions`.
+
+  `build/typecheck.mts` lists every first-party `.ts` file and fails on any file no project checks, so nothing slips in unchecked. It also fails on a file its home project does not include, on JavaScript outside `legacy/`, and on a suppression comment; then the native compiler checks the four projects side by side. `build/lint.mts` runs oxlint's type-aware rules once per project, with that project's types; warnings fail.
+
+  Negative probes prove that the type, lint and dependency gates really fail on the faults they guard. They are in `tests/probes.test.ts`, each beside a clean twin that must pass:
+  - per project, faults its libraries or strict flags must catch: a screen, a worker API or `process` where they do not belong; in pure code also storage, `toSorted` beyond ES2022, an unchecked index, an `undefined` optional property, an implicit `any`, an index-signature property read with a dot, an `enum`, an unused local and a missing return;
+  - per project, a floating promise the linter can see only with that project's types (DOM, WebWorker or Node); in pure code also `any` and a loose condition;
+  - a small repository with wrong arrows of every kind: type-only, dynamic, re-export, and a package.
 - **Executable contracts** in `contracts/` (Study Director's pattern), read by code and tests alike:
 
   | File | Holds |
@@ -72,7 +107,10 @@ TypeScript stays strict (TypeScript 7, all current compiler flags), with type-aw
 
   Prose describes them; the files are the authority.
 - **An early boot script**, inline in the HTML shell and checked like the rest, runs before anything opens storage. It reads the startup mirror (theme, language, scale, presentation, active profile) and sets the profile scope, so the first paint has no flash ([DATA §2](DATA.md)).
-- **Build:** esbuild (already used), ES modules with code splitting, so each screen and the library load only when used.
+  - It is `source/boot.ts`, bundled into one minified classic script and inlined first in `<head>`, before the stylesheet; at most 3,000 bytes (`production-limits`).
+  - It reads the mirror through `data/` with `domain/`'s codec, works out the first paint in `core/`, and sets `lang`, `data-theme`, `data-mirror`, `data-presentation`, `data-profile-scope` and the `--scale` property on `<html>`. The app reads them back and checks them again.
+  - A newer version's mirror is held, not used; a missing or unreadable one gives the first-run defaults (English, the device's theme, the base size). Package 1.2 writes the mirror.
+- **Build:** esbuild (already used), ES modules with code splitting, so each screen and the library load only when used. `npm run build` writes `dist/`: the page from `source/shell.html` with its title from the word list and the boot script inline, the stylesheet, and the app as hashed modules. The build refuses a page that loads anything from elsewhere or carries any inline script but the boot script, and gives the same bytes every time.
 - **Offline:** a hand-written service worker of about a hundred lines: the app shell first, then each screen's files and the library as they are first used. The service worker is never a data authority (Study Director); an update waits for pending writes before it reloads, and messages crossing a worker boundary are validated.
 - **Installable:** a web app manifest with icons. It opens straight into the person's Today.
 - **Updates:** a new version waits for a reload, and one calm line says it is ready.
@@ -83,7 +121,7 @@ TypeScript stays strict (TypeScript 7, all current compiler flags), with type-aw
   - the CDN links;
   - the smoke tests tied to the single file.
 
-  The pure-logic tests of `tests/core.test.mjs` move with the code they test.
+  The pure-logic tests of `tests/core.test.mjs` move with the code they test. Package 1.1 moved all of these into `legacy/`, where they still run (`npm run legacy:verify`) until 1.8 removes them.
 - **A start-up check** names any missing browser feature and asks for an update rather than failing silently.
 - **Copy diagnostics** (Study Director, Practice Director): in More, one button copies plain text for whoever is helping. It holds the app's release, storage health, persistence status, counts per kind and the last 200 errors, and never any content (no foods, names or notes). It is how a problem on your mother's phone gets to you.
 
@@ -132,7 +170,7 @@ A session stops and asks when:
 
 ### Done means
 
-- Types, lint, the dependency test, unit tests and the budgets pass.
+- Types, lint, the dependency test, unit tests and the budgets pass: `npm run check` runs every gate in order (toolchain, typecheck, lint, test, build, then the legacy app's verify) and stops at the first that fails.
 - Screens are looked at in three widths and both themes.
 - Every control works by keyboard, shows focus, has a name, and is at least 44 px to touch.
 - Nothing worked out is stored, and nothing is written except through a command.
@@ -148,7 +186,7 @@ A session stops and asks when:
 | App shell and Today, compressed | Under 150 KB |
 | One person's data after a year | Under 5 MB |
 
-Each budget has a test.
+Each budget has a test. The harness is `tools/budgets.ts`, run by `tests/budgets.test.ts`: every budget is either measured or reported as to-do, naming the package that brings what it measures; the type makes a budget with neither a compile error. The limits themselves are in `contracts/performance-budgets.ts`.
 
 ### Tests follow what is at stake
 
@@ -174,9 +212,11 @@ Each budget has a test.
 | Journeys per presentation | Playwright with Chromium |
 | Safari on iPhone and iPad | The owner, from a short list at each phase's end |
 
+Tests run with Node's runner (`npm test`), in the time zone `Asia/Kolkata`.
+
 ## 4. Appendix: what exists today
 
-Health Director at commit `b0d5269` (branch `working`). It began as **Plate Log**, written by the owner's friend.
+Health Director at commit `b0d5269` (branch `working`). It began as **Plate Log**, written by the owner's friend. Since package 1.1 it lives in `legacy/`, and the paths below are relative to it.
 
 - **What it is:** strict TypeScript 7 in `source/`, bundled by esbuild (`build/build.mjs`) into one self-contained `index.html`. Data is stored in `localStorage` under `platelog.v1`. Chart.js 4.4.1 and the Space Grotesk font come from CDNs.
 - **The data:**

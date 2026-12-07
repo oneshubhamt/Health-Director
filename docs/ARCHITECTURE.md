@@ -1,8 +1,10 @@
 # Architecture
 
 > **Today's code.** This page describes the current gym tracker. The redesign is planned in [MASTER_PLAN.md](MASTER_PLAN.md); this page is retired at package 1.8 ([STATUS.md](STATUS.md)).
+>
+> Since package 1.1 the gym tracker lives in [`legacy/`](../legacy/), and every path on this page is relative to it: `source/` means `legacy/source/`, `build/` means `legacy/build/`, and so on. Its checks run with `npm run legacy:verify` (and as the last step of `npm run check`).
 
-Health Director's authoritative codebase lives under [`source/`](../source/) in strict TypeScript 7 (`typescript@7.0.2`), CSS, and an HTML shell template. [`build/build.mjs`](../build/build.mjs) compiles those sources into a single self-contained deliverable ([`index.html`](../index.html)). **Never hand-edit `index.html` directly.**
+Health Director's authoritative codebase lives under [`source/`](../legacy/source/) in strict TypeScript 7 (`typescript@7.0.2`), CSS, and an HTML shell template. [`build/build.mjs`](../legacy/build/build.mjs) compiles those sources into a single self-contained deliverable ([`index.html`](../legacy/index.html)). **Never hand-edit `index.html` directly.**
 
 ## Source modules (`source/`)
 
@@ -47,8 +49,8 @@ Type checking and linting target `source/**/*.ts` with zero runtime npm dependen
   2. Checks `source/styles.css` contains no `</style` tag and runs `esbuild.transform` (`loader: 'css'`, `charset: 'utf8'`, `minify: false`).
   3. Bundles `source/main.ts` with `esbuild` (`absWorkingDir: rootDir`, `bundle: true`, `platform: 'browser'`, `format: 'iife'`, `target: 'es2022'`, `charset: 'utf8'`, `legalComments: 'none'`, `minify: false`), rejects `</script`, preserves literal `KEY='platelog.v1'`, and validates syntax via `node:vm` `Script`.
   4. Injects `<style>...</style>` and `<script>...</script>` into `source/app.html` and verifies no unresolved `HD:*` markers, `<title>Health Director</title>`, `<h1>Health Director</h1>`, 1 inline `<script>`, unique static HTML IDs, all 13 required landmark IDs (`p-today`, `p-train`, `p-lifts`, `p-body`, `p-more`, `nav`, `fab`, `rest`, `veil`, `mveil`, `toast`, `wel`, `wbar`), and all 4 `data-t` nav tabs (`today`, `lifts`, `body`, `more`).
-  5. Writes `index.html` by default, or checks byte-for-byte equality against existing `index.html` with `--verify` (`npm run build:check`).
-- **`build/verify.mjs`:** Runs `typecheck`, `lint:types`, `build:check`, `node tests/smoke.cjs`, and `node --test tests/core.test.mjs` in sequence (`npm run verify`).
+  5. Writes `index.html` by default, or checks byte-for-byte equality against existing `index.html` with `--verify` (`npm run legacy:build -- --verify`).
+- **`build/verify.mjs`:** Runs `typecheck`, `lint:types`, `build:check`, `node tests/smoke.cjs`, and `node --test tests/core.test.mjs` in sequence (`npm run legacy:verify`).
 
 ## Layout and views
 
