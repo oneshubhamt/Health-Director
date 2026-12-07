@@ -57,6 +57,7 @@ Newest last. Reversals are marked.
 | 7 Dec 2026 | **The data is ready for the sync engine from day one** (owner: yes; DATA §2). Every kind declares its sync shape; each device keeps a change counter; every record and fact carries a `rev` version vector from format 1; the write path accepts observers that join its transaction; the storage-health marker is the engine's recovery marker; and the profile id doubles as the library id. Deletion records and the to-send list come with sync itself. |
 | 7 Dec 2026 | Development-only test tools `fake-indexeddb` and `playwright` approved (never shipped). Home-screen name: "Health Director", short name "Health". |
 | 7 Dec 2026 | Firebase project id **`thehealth-director`** (address `thehealth-director.web.app`); the app's name stays "Health Director". A project id cannot be changed after creation. |
+| 7 Dec 2026 | **The app is named SwasthOS** (स्वस्थ, "healthy"), as both its full name and the name under the home-screen icon. The Firebase project id is **`swasthos`** (address `swasthos.web.app`). These replace "Health Director" / "Health" and `thehealth-director`. The repository and the planning documents keep "Health Director" as the project's working name; the legacy app keeps its title until package 1.8 retires it. |
 
 ### Open
 

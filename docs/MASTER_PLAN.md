@@ -1,6 +1,6 @@
 # Health Director: start here
 
-**The redesign of Health Director, planned on 1–7 Dec 2026.** It is being built in phases; [STATUS.md](STATUS.md) says where the building stands. Until package 1.8, today's code is the gym tracker described in [ARCHITECTURE.md](ARCHITECTURE.md) and [DATA_AND_STORAGE.md](DATA_AND_STORAGE.md).
+**The redesign of Health Director, planned on 1–7 Dec 2026. The app people see is named SwasthOS** (स्वस्थ, "healthy"), at `swasthos.web.app`; "Health Director" remains the project's working name. It is being built in phases; [STATUS.md](STATUS.md) says where the building stands. Until package 1.8, today's code is the gym tracker described in [ARCHITECTURE.md](ARCHITECTURE.md) and [DATA_AND_STORAGE.md](DATA_AND_STORAGE.md).
 
 **What it is:** a calm daily companion for food and movement, for each person in the family, organised around the slots of their day. Each person gets a presentation of their own:
 
