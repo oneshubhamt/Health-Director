@@ -4,7 +4,9 @@ Kept by each session, at its end. Newest note first. The plan is in [PLAN.md](PL
 
 ## Now
 
-**Package 1.2 Data is done (7 Dec 2026),** on `working`. Its commit is the one that adds this note.
+**The `legacy` branch (7 Dec 2026):** on the owner's word, branch `legacy` on GitHub points at `87bebe3`, the gym tracker as it was before package 1.1 moved it into `legacy/`. Nothing is developed there.
+
+**Package 1.2 Data is done (7 Dec 2026),** on `working` in commit `e89aee1`.
 
 *Proof:* `npm run check` passes on Node 26.12.1 and npm 12.2.1 in about 13 seconds, here and on GitHub:
 
