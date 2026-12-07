@@ -4,6 +4,8 @@ Kept by each session, at its end. Newest note first. The plan is in [PLAN.md](PL
 
 ## Now
 
+**GitHub Actions (7 Dec 2026):** on the owner's word, `.github/workflows/check.yml` runs `npm run check` on every push to `working`, after `npm ci` on Node from `.node-version`, and `npm audit` beside it. Its first run is the proof; see the Actions tab for this commit.
+
 **Package 1.1, follow-up (7 Dec 2026),** on `working` in commit `4540891`. On the owner's word, after reading Study Director's `ts-exp` code and Practice Desk's architecture test ([REFERENCES.md](REFERENCES.md)):
 
 - **Storage names** are `swasthos`, `swasthos~<profile id>` and `swasthos.*` (owner).

@@ -12,6 +12,7 @@ These rules apply to every AI coding agent working in this repository. The repos
   - Preserve any unrelated or unexplained user edits (check `git status` and `git diff` first; stage only the intended changes).
   - Run `npm run check` (every gate, the legacy app's own checks included) and confirm it passes. It needs Node 26.12.1 and npm 12.2.1 (`.node-version`; with `nvm`: `nvm install 26.12.1`).
   - Ensure no secrets, credentials, `node_modules/`, `dist/`, `.tmp/`, generated QA output or personal backups are staged.
+- GitHub Actions runs `npm run check` on every push to `working` (`.github/workflows/check.yml`; owner, 7 Dec 2026), with `npm audit` beside it. A red run is fixed before more work is pushed on top of it.
 - Never force-push, rebase or amend commits on a shared branch unless the owner asks or you created that branch in the current task and nobody else uses it.
 - Never delete `main`. Never delete branches or tags you did not create in the current task.
 - Never merge, approve or close a pull request unless asked.
@@ -28,6 +29,10 @@ Stop and ask before you:
 - change a stored data format after it has been used with real data, or do anything that would delete someone's data;
 - bundle data from a source whose licence is not cleared ([docs/NUTRITION.md](docs/NUTRITION.md) §2);
 - act where two documents, or a document and the code, contradict each other, or where content you need does not exist.
+
+## Reading other repositories
+
+Sessions may read, never write, any of the owner's repositories that a document here refers to, on any branch (owner, 7 Dec 2026): Study Director, Practice Director, Practice Desk, Revision Director, Calendar and Ayana among them. For Ayana the branch is `funny-shannon-2`. Clone them outside this repository, and record what was read and taken in [docs/REFERENCES.md](docs/REFERENCES.md).
 
 ## Data and secrets
 

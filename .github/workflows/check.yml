@@ -1,0 +1,59 @@
+# Every gate, on every push to `working` (owner, 7 Dec 2026; BUILD §2).
+# Each action is pinned to the full commit of a release; the release is named beside it.
+# The job may only read the repository, and the checkout keeps no credentials.
+
+name: check
+
+on:
+  push:
+    branches: [working]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: npm run check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Node 26.12.1 from .node-version; it brings npm 12.2.1, which package.json's devEngines requires.
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Install the pinned toolchain
+        run: npm ci
+
+      - name: Run every gate
+        run: npm run check
+
+  audit:
+    # Known advisories in the lockfile. It needs the network, so it runs here rather than in npm run check.
+    name: npm audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Audit the lockfile
+        run: npm audit

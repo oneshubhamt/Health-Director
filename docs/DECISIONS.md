@@ -63,6 +63,8 @@ Newest last. Reversals are marked.
 | 7 Dec 2026 | **Storage names use `swasthos`** (owner): the device database `swasthos`, each person's `swasthos~<profile id>`, and the `localStorage` keys `swasthos.startup-mirror`, `swasthos.device-only` and `swasthos.storage-health`. They replace the `health-director` names before any data was written under them, so nothing moves. |
 | 7 Dec 2026 | **Numbers live where their readers can reach them** (owner, on the session's recommendation; AGENTS rule 6, [BUILD §1](BUILD.md) rule 6). Numbers that decide what the app does go in `core/rules.ts`. Engineering limits and budgets go in `contracts/`, because `domain/` and `data/` sit below `core/` and may not import it, while every layer, test and tool may read `contracts/`. Every value has its note either way. |
 | 7 Dec 2026 | The owner allows sessions to read all of the owner's repositories and branches that they can reach. Package 1.1 read Study Director's `ts-exp` code and Practice Desk's architecture test ([REFERENCES.md](REFERENCES.md)). |
+| 7 Dec 2026 | **GitHub Actions runs `npm run check` on every push to `working`** (owner), with `npm audit` as a second job; GitHub Actions is used wherever it is sensible. The actions are pinned to full commits. |
+| 7 Dec 2026 | Sessions may read any repository a document refers to, on any branch, read-only (owner): Study Director, Practice Director, Practice Desk, Revision Director, Calendar, Ayana (branch `funny-shannon-2`). |
 
 ### Open
 
