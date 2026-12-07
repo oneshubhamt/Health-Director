@@ -55,7 +55,8 @@ Newest last. Reversals are marked.
 | 7 Dec 2026 | **Lessons from Study Director's `ts-exp` (its main line), Practice Desk, Revision Director and Ayana's tests** are adopted, as listed in [REFERENCES.md](REFERENCES.md): the pinned toolchain and per-environment compiler projects, executable `contracts/`, the early boot script, data rules (unknown is not empty, newer work never overwritten, derived only from complete inputs), strict-durability writes, the change clock, copy diagnostics, the five-step session procedure with evidence, and the test principles. Backups and sync, when built, follow Study Director's engine. |
 | 7 Dec 2026 | **Study Director's new backup and sync design** read (`Sync` branch `docs/sync-design.md`; the backlog's "Backup and sync review"; Practice Director's `SD` branch). Sync and backups, when built, follow it, with this app as the engine's third consumer. |
 | 7 Dec 2026 | **The data is ready for the sync engine from day one** (owner: yes; DATA §2). Every kind declares its sync shape; each device keeps a change counter; every record and fact carries a `rev` version vector from format 1; the write path accepts observers that join its transaction; the storage-health marker is the engine's recovery marker; and the profile id doubles as the library id. Deletion records and the to-send list come with sync itself. |
-| 7 Dec 2026 | Development-only test tools `fake-indexeddb` and `playwright` approved (never shipped). Home-screen name: "Health Director", short name "Health". The Firebase project is decided when package 1.7 starts. |
+| 7 Dec 2026 | Development-only test tools `fake-indexeddb` and `playwright` approved (never shipped). Home-screen name: "Health Director", short name "Health". |
+| 7 Dec 2026 | Firebase project id **`thehealth-director`** (address `thehealth-director.web.app`); the app's name stays "Health Director". A project id cannot be changed after creation. |
 
 ### Open
 

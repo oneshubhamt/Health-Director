@@ -26,7 +26,7 @@ Kept by each session, at its end. Newest note first. The plan is in [PLAN.md](PL
 
 | F | **Development-only test tools** (needed by package 1.2): `fake-indexeddb` (MIT), so storage is tested in Node against an in-memory IndexedDB that follows the browser's rules; `playwright` for browser journeys. Neither ships to the browser. | **Yes** (owner, 7 Dec) |
 | G | **The name under the home-screen icon** (needed by package 1.7): one name per web address, the same for everyone | **Yes:** full name "Health Director", short name "Health" (owner, 7 Dec) |
-| H | **The Firebase project** (needed by package 1.7): the owner creates it and shares its project id; credentials never enter the repo | Decided when 1.7 starts (owner) |
+| H | **The Firebase project** (needed by package 1.7): the owner creates it and shares its project id; credentials never enter the repo | **Project id `thehealth-director`** (owner, 7 Dec; available that day), so the address is `thehealth-director.web.app`. The app's name stays "Health Director". The owner creates the project; package 1.7 confirms it before staging. |
 
 Later, at their own phases: typefaces (1.4, on real screens, after a reading test with your mother); your mother's digits and content, and your sister's exercises (phase 2); your own slots, foods and targets, and the deeper nutrient discussion (phase 3).
 
