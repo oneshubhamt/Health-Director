@@ -70,6 +70,7 @@ Newest last. Reversals are marked.
 | 7 Dec 2026 | Package 1.2: a fifth compiler project, **`browser-test`** (ES2022, Temporal, DOM and Node), for the tests that run browser code from Node: those of `data/`, `app/` and `ui/`, the fake browser, and the journeys in Chromium. The node project keeps no DOM, so tooling cannot reach for it. |
 | 7 Dec 2026 | Package 1.2: **the table of kinds ships empty**; each kind arrives with the package that uses it. The write path is proven on kinds that exist only in tests. Profiles and settings, which have stores of their own, are declared on their own. |
 | 7 Dec 2026 | **A `legacy` branch** keeps the gym tracker as it was before package 1.1 moved it into `legacy/`: commit `87bebe3`, with `index.html` at the top of the repository (owner: yes). It is a fixed point to go back to; nothing is developed on it. |
+| 7 Dec 2026 | **One shape for every amount** (owner): `{ base: 300, unit: 'g', as: { measure: 'katori', count: 2 } }`, a whole number of a base unit with the home measure and count as written, as DATA §1's `Quantity` type has it. It replaces the other example DATA §1 gave, `{ g: 300, … }`, before any amount was stored. Which base units exist is decided with the foods (phase 2). |
 | 7 Dec 2026 | Package 1.2: **device ids** take Study Director's form, `inst_<type>_<browser>_<first use>_<random>`, kept in the device's database. **Undo** lasts eight seconds (`RULES.undoSeconds`), as in Practice Director's rules (§12). |
 
 ### Open

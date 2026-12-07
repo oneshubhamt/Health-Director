@@ -33,7 +33,7 @@ Dates and times are Temporal values (owner, 7 Dec 2026), stored as text: `at` is
 
 - A fact that keeps a plan item holds its **occurrence key** (`item:day:slot`).
 - **What** it was is a **library or own-item id**, never free text, except an honest "something else" note.
-- **Quantities are whole numbers** of a base unit, plus the home measure and count as written: `{ g: 300, as: { measure: 'katori', count: 2 } }`.
+- **Quantities are whole numbers** of a base unit, plus the home measure and count as written: `{ base: 300, unit: 'g', as: { measure: 'katori', count: 2 } }` (300 g, written as 2 katori). This is the one shape for every amount, the `Quantity` type below (owner, 7 Dec 2026). Which base units exist is decided with the foods, in phase 2.
 - **Lifted and body weight in whole grams.**
 - **Missing is stored as missing.**
 
