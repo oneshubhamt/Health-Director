@@ -78,7 +78,7 @@ type Fact     = { occ?: string; what?: string; other?: Text; amount?: Quantity;
 
 ### Ready for the sync engine (Study Director's new design)
 
-Sync is later ([PLAN §14](PLAN.md)), but [Study Director's new engine](REFERENCES.md) expects some things in every app's stored data and write path. **Recommended, waiting for the owner's yes ([STATUS](STATUS.md), E):**
+Sync is later ([PLAN §14](PLAN.md)), but [Study Director's new engine](REFERENCES.md) expects some things in every app's stored data and write path. **Decided (owner, 7 Dec 2026): ready from day one.**
 
 1. **Each kind declares its sync shape** in the table of kinds: key, fingerprint, shard (`hash`, `month` or `single`), conflict rule (`laterWins` or `review`), whether it keeps tombstones, and `immediate` or `settle` sending. This is metadata only, unused until sync.
 2. **A change counter per device** (the change clock above becomes exactly this), raised once per committed save batch.
