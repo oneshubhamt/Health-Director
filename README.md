@@ -2,6 +2,8 @@
 
 Health Director is a local-first fitness and health planner/tracker (started from **Plate Log**). Its authoritative codebase is written in strict TypeScript 7 under [`source/`](source/) and compiles via [`build/build.mjs`](build/build.mjs) into a single self-contained HTML application ([`index.html`](index.html)) storing workout, body, and settings data locally in browser `localStorage`.
 
+**A redesign is planned and being built in phases:** start at [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md). The rest of this page describes today's code.
+
 The long-term plan is to expand beyond gym lifting into an integrated planner and tracker for **meal planning** and **all physical activity**—including gym workouts, yoga, walking/running, and outdoor activities. See [docs/PLAN.md](docs/PLAN.md) for planned roadmap scope.
 
 ## Source layout and build workflow

@@ -1,5 +1,7 @@
 # Data and storage
 
+> **Today's code.** This page describes the current gym tracker. The redesign is planned in [MASTER_PLAN.md](MASTER_PLAN.md); this page is retired at package 1.8 ([STATUS.md](STATUS.md)).
+
 All application state lives locally in browser `localStorage` under the preserved key declared in [`source/core/storage.ts`](../source/core/storage.ts):
 
 ```ts

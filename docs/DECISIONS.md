@@ -1,0 +1,116 @@
+# Decisions
+
+What was decided, reversed and left out, and why; how the plan was made; and the reference repositories. Part of the Health Director redesign. Start at [MASTER_PLAN.md](MASTER_PLAN.md). Nothing here is built until [STATUS.md](STATUS.md) says so; until then, today's code is described by [ARCHITECTURE.md](ARCHITECTURE.md) and [DATA_AND_STORAGE.md](DATA_AND_STORAGE.md).
+
+## 1. Decisions
+
+### The decision log
+
+Newest last. Reversals are marked.
+
+| Date | Decision |
+|---|---|
+| 1 Dec 2026 | Plan from scratch. The uploaded planner HTML was only an illustration and is set aside (Appendix B). |
+| 1 Dec 2026 | One app for many people, each with a presentation of their own ([PLAN §5](PLAN.md)). |
+| 1 Dec 2026 | Your mother's experience comes first. Hindi only for her, never side by side with English. |
+| 1 Dec 2026 | Your friend keeps the **same layout in the new look**. |
+| 1 Dec 2026 | **Cheer** (streak flame, confetti, PR banner) is an optional setting, **Lively by default for everyone**. For your mother, confetti comes only when her whole day is kept. |
+| 1 Dec 2026 | Nutrient sources: ICMR-NIN 2020 for targets, IFCT 2017 for Indian foods, USDA FoodData Central for gaps. Each licence is checked before any of its data is bundled. |
+| 1 Dec 2026 | **Hosting on Firebase,** in a project of its own, separate from Study Director. The owner deploys by hand, and credentials never enter the repo. |
+| 1 Dec 2026 | The single generated `index.html` is **replaced by a built, installable, offline web app**. |
+| 1 Dec 2026 | **IndexedDB is the main database.** `localStorage` holds only disposable or device-only things ([DATA §2](DATA.md)). |
+| 1 Dec 2026 | Keep **Copy backup / Restore** in the Gym presentation's More screen until a real backup system exists. |
+| 1 Dec 2026 | Code may be copied from Ayana (owner's permission), recorded in `PROVENANCE.md`. |
+| 1 Dec 2026 | Modern browsers only; every device in use is from 2022 or later. |
+| 1 Dec 2026 | Fasting days across the Hindu calendar: wanted, as a separate programme ([PLAN §14](PLAN.md)). |
+| 7 Dec 2026 | **No hero.** Reverses the hero decisions of 1 Dec. Instead, the slot or exercise that is due now leads Today, drawn larger. |
+| 7 Dec 2026 | **No one-line reader (+ bar) for now.** Logging food is one tap on a planned choice, or a food search that forgives spelling. A reader is reconsidered only once the app is fully functional, if ever. |
+| 7 Dec 2026 | **Data model: Practice Director's kinds** (library, records, facts, worked out), **plus three ideas from Ayana**: repeat rules with quotas; occurrences keyed by plan item and day; whole-number quantities. |
+| 7 Dec 2026 | **Dropped from Ayana:** the links store and roles, change stamps, conflict tracking, merging, change history, learning data, history compaction. |
+| 7 Dec 2026 | Every record carries a format number. Data written by a newer version is left untouched (Study Director). |
+| 7 Dec 2026 | **Undo is simple** (Practice Director): undo the last action for a few seconds, from memory, and edit any record afterwards. |
+| 7 Dec 2026 | Each person's data is kept separate from the start. The person switcher is deferred. |
+| 7 Dec 2026 | Keep the `localStorage` startup copy (no flash at startup) and the cleared-database marker. |
+| 7 Dec 2026 | Safety-net snapshots are deferred. |
+| 7 Dec 2026 | **The Calendar library is not copied in now.** Reverses the 1 Dec decision to copy it. Reasons in [PLAN §11](PLAN.md). Repeat rules keep the shape of the calendar standard, so Calendar's views can be added later if the Care presentation needs them. |
+| 7 Dec 2026 | **No built-in `Temporal` dates.** Reverses the 1 Dec decision. Every date here is a local day or time in India, so `Intl` and small helpers suffice. |
+| 7 Dec 2026 | **Three presentations:** Gym, Everything, Simple, defined as data. **One look, light and dark**, with no per-person skins. **Care is definitely coming**, slightly later (phase 5). |
+| 7 Dec 2026 | Keep the For family door, "set up for someone else", the word-limit checks and the English/Hindi word list. |
+| 7 Dec 2026 | **Nutrients: broad and robust from the start** ([NUTRITION §1](NUTRITION.md)). Plan checks: robust but not burdensome, as a registry of sourced rules ([CHECKS §1](CHECKS.md)). |
+| 7 Dec 2026 | Exercise library and the jointed SVG figure: definitely. |
+| 7 Dec 2026 | **Charts: looks decide.** Our own SVG charts by default; a charting library only if a chart cannot look right without one ([PLAN §12](PLAN.md)). |
+| 7 Dec 2026 | **Your friend's old data:** no import is owed, and the code is never bent for migration. He is flexible. |
+| 7 Dec 2026 | Code rules kept: pure core, commands only, one table of kinds, nothing worked out is stored, one rules file, a dependency-direction test. |
+| 7 Dec 2026 | **"Instant, then true":** a tap shows at once and is saved behind it. |
+| 7 Dec 2026 | **Reminders: simple but effective** ([PLAN §11](PLAN.md)). |
+| 7 Dec 2026 | **No design boards up front.** The design system is built straight in code and reviewed on real screens ([PLAN §13](PLAN.md)). Everything else is written down thoroughly. |
+| 7 Dec 2026 | Firebase hosting, one file for release identity, self-hosted fonts, tests matched to what is at stake: kept. |
+| 7 Dec 2026 | Everything deferred is noted in [PLAN §14](PLAN.md), so none of it is lost. |
+| 7 Dec 2026 | **Phase 0:** the master plan is split into PLAN, DATA, NUTRITION, CHECKS, BUILD, DECISIONS and STATUS, and `MASTER_PLAN.md` becomes the start-here page. `BUILD.md` is used rather than `ARCHITECTURE.md`, which still describes today's code until phase 1 ends. |
+| 7 Dec 2026 | **Licences checked** ([NUTRITION §2](NUTRITION.md)): USDA FoodData Central is public domain (CC0) and may be bundled. IFCT 2017 and ICMR-NIN 2020 need NIN's written permission before any of their values are bundled. EFSA values may be reused with acknowledgement. The nutrient model stays source-agnostic. |
+| 7 Dec 2026 | Nutrient amounts are stored per 100 g edible portion, as whole numbers of J, mg, µg or ng ([NUTRITION §3](NUTRITION.md)). |
+
+### Open
+
+Three items wait on the owner (NIN permission, interim targets, and where the new code goes): see [STATUS.md](STATUS.md).
+
+## 2. What is taken from each repository, and what is left
+
+| From | Taken | Left |
+|---|---|---|
+| **Practice Director** | **Feel:** the app offers and the person decides; recorded as it happens and fixable afterwards; one main thing per screen; plain words, a fact first and then the choice; no guilt; honest numbers. **Data:** the kinds (library, records, facts, worked out, never stored). **Code:** pure core, commands only, one table of kinds, one rules file, a dependency test, budgets, simple undo. **Process:** docs are the authority, packages per session, STATUS for continuity. | The memory schedule and everything exam-specific; the full 43-board design pass; strict no-streak austerity (this app allows tasteful celebration) |
+| **Study Director** | Profiles, each person's data kept apart; the idea of presentations; format numbers, and leaving newer data untouched; noticing a cleared database; the `localStorage` startup mirror; self-hosted fonts; Firebase staging and one release-identity file; tests matched to stakes; contrast checks; safe areas | Several skins; Drive sync (later, [PLAN §14](PLAN.md)); its notes, timer and planner |
+| **Calendar** | The shape of repeat rules (the calendar-standard subset), and its rule that a calendar shows the app's data and never keeps its own copy, for when its views are added | The library itself, for now ([PLAN §11](PLAN.md)) |
+| **Ayana** | Repeat rules with **quotas**; **occurrences keyed by plan item and day**; **whole-number quantities**; "instant, then true"; "tap, don't type; type, don't fill in forms"; how it draws SVG (pure views, layers, arrival in beats, seeded variation, a still frame under reduced motion), applied to exercise figures; its astronomy code, for the later fasting-days programme | The hero; the + bar reader; the links store, change stamps, merging, history, learning data, compaction; built-in `Temporal`; its screens, words and look |
+
+## 3. How this plan was made
+
+1. **1 Dec 2026, first pass (plan only).**
+   - Read: Health Director (commit `b0d5269`) and the uploaded `daily_dinacharya_food_movement_planner.html`.
+   - Proposed: optional modules inside the current app.
+   - Owner's response: the HTML was only an illustration; plan from scratch.
+2. **1 Dec, second pass.**
+   - Read: Practice Director's product plan, design system, screens and data rules; Study Director's profiles, skins and storage rules; Calendar's data model and integration rules.
+   - Saved as the first version of this document (`2dbc9d2`).
+3. **1 Dec, Ayana.**
+   - Read Ayana's data design, reader and hero (`funny-shannon-2`, `c9b385d`) at the owner's request.
+   - Added a sky hero and a one-line reader (`d4d1d70`).
+   - The owner then made the hero the app's own (`1e15ebe`).
+4. **7 Dec, meta-analysis.**
+   - The owner asked for a first-principles review: carry over only what this app needs.
+   - Every item was tested ([PLAN §1](PLAN.md)) and given a verdict.
+   - The owner settled each verdict. This document is the result.
+
+## 4. Appendix: lessons from the illustration planner
+
+The uploaded `daily_dinacharya_food_movement_planner.html` (about 2,500 lines of plain JavaScript) was an illustration only.
+
+**Ideas kept, in the new form:**
+
+| Planner idea | Becomes |
+|---|---|
+| Meal slots with several options | Slots and choices |
+| "Shuffle" | "Suggest another", fixed by date |
+| Kitchen notes | Notes on a plan |
+| Physio notes and a safety line | Precautions on an exercise plan |
+| A printable week | Later |
+
+**Mistakes not to repeat:**
+
+1. "Done" stored by weekday, not by date, so there was no history. Occurrence keys fix this.
+2. Plans pointing at options by position in a list; deleting one moved other days onto different meals. Stable ids fix this.
+3. Writes with no guard.
+4. An import saved before it was checked.
+5. Placeholder text saved as real data.
+6. Screen state saved inside the data.
+7. Hindi and English side by side on every label.
+
+## 5. Appendix: reference repositories and what was read
+
+| Repository | Commit read | Read | Still useful for |
+|---|---|---|---|
+| [Practice-Director](https://github.com/oneshubhamt/Practice-Director) (branch `claude/wonderful-newton-9tktim`) | `583b55b` | `README.md`, `CLAUDE.md`, `docs/PLAN.md`, `docs/RULES.md` (sections 1, 7, 12, 13, 15), `docs/DATA.md`, `docs/BUILD.md`, `docs/IMPLEMENTATION.md` (sections 3–5), `docs/ECOSYSTEM.md`, `docs/STUDY_DIRECTOR_IDEAS.md`, `design/README.md`, `design/reference/Design-system.png`, `Main.png`, `Phone-flow.png`, `Today-states.png`, `First-run.png` | Principles, the kinds of data, the rules of the code, the session routine |
+| [study-director](https://github.com/oneshubhamt/study-director) (`main`) | `3dc7787` | `AGENTS.md`, `docs/architecture.md`, `docs/areas/ui.md`, `docs/areas/data-and-storage.md`, `source/core/profiles.js`, `build/stage-firebase.mjs`, `release.config.mjs` | Profiles, format numbers, storage health, the startup mirror, Firebase staging, release identity |
+| [calendar](https://github.com/oneshubhamt/calendar) (`main`, `@director/calendar` 1.2.0) | `a60c31c` | `README.md`, `docs/ARCHITECTURE.md`, `docs/AYANA_INTEGRATION.md`, `src/core/types.ts`, `src/features/planning.ts`, `src/features/personal.ts`, `src/interoperability/ics.ts`, `src/integration/study-director.ts` | The repeat-rule shape; its views later, for Care |
+| `my-ayana` (private, branch `funny-shannon-2`) | `c9b385d` | `README.md`, `ARCHITECTURE.md` (§1–6), `STYLE.md`, `DATA.md` (§1–7), `PARSER.md` (Parts 1–3), `HERO.md` (§1–4, §7, §12–13, §16), `prototypes/`; code `src/domain/graph/recurrence.ts`, `src/application/astronomy.ts`, `src/presentation/hero/` | Repeat rules and quotas, how SVG is drawn, astronomy for the fasting-days programme |
+| Health-Director (this repo, `working`) | `b0d5269` | Appendix A | The training logic and muscle art to carry over |

@@ -1,5 +1,7 @@
 # Architecture
 
+> **Today's code.** This page describes the current gym tracker. The redesign is planned in [MASTER_PLAN.md](MASTER_PLAN.md); this page is retired at package 1.8 ([STATUS.md](STATUS.md)).
+
 Health Director's authoritative codebase lives under [`source/`](../source/) in strict TypeScript 7 (`typescript@7.0.2`), CSS, and an HTML shell template. [`build/build.mjs`](../build/build.mjs) compiles those sources into a single self-contained deliverable ([`index.html`](../index.html)). **Never hand-edit `index.html` directly.**
 
 ## Source modules (`source/`)

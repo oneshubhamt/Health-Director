@@ -1,0 +1,96 @@
+# Data: what is stored, and how
+
+Part of the Health Director redesign. Start at [MASTER_PLAN.md](MASTER_PLAN.md). Nothing here is built until [STATUS.md](STATUS.md) says so; until then, today's code is described by [ARCHITECTURE.md](ARCHITECTURE.md) and [DATA_AND_STORAGE.md](DATA_AND_STORAGE.md).
+
+## 1. What is stored
+
+Practice Director's kinds, with Ayana's three ideas.
+
+| Kind | Examples | How it's kept |
+|---|---|---|
+| **Library** | nutrients, foods, dishes, supplements, exercises, poses, icons, ICMR-NIN tables, strength standards, plans written by family | Versioned files in the repo, shipped with the app; never in anyone's database |
+| **Records** | settings (one per key), slots, plan items with repeat rules, own foods, dishes and exercises, targets the doctor sets, profile details, notes | Replaced in place |
+| **Facts** | eaten, done, partly, not today (with pain), a set logged, an activity, a body measurement, a workout started or finished | Written once, corrected in place |
+| **Worked out** | due, kept and not-today states; rotation; nutrient totals, coverage and averages; check findings; personal records; streaks; muscle volume; what leads Today | **Never stored** |
+
+### The envelope
+
+Every record and fact carries:
+
+| Field | Holds |
+|---|---|
+| `id` | from `crypto.randomUUID()` |
+| `kind` | which kind it is |
+| `v` | its format number |
+| `at` | when it changed (records) or happened (facts) |
+| the kind's fields | its own data |
+
+### References and quantities
+
+- A fact that keeps a plan item holds its **occurrence key** (`item:day:slot`).
+- **What** it was is a **library or own-item id**, never free text, except an honest "something else" note.
+- **Quantities are whole numbers** of a base unit, plus the home measure and count as written: `{ g: 300, as: { measure: 'katori', count: 2 } }`.
+- **Lifted and body weight in whole grams.**
+- **Missing is stored as missing.**
+
+### The table of kinds
+
+Every kind is declared once in `domain/`, with its fields, its codec (checked on every read and write) and its format number. Data in a format this version can't read is left untouched and never written over. The app says to update.
+
+### Undo
+
+The last command's inverse is held in memory for a few seconds ("Undo" at the foot of the screen). After that, the record itself can be edited.
+
+```ts
+type Text     = { en: string; hi?: string };
+type Quantity = { base: number; unit: BaseUnit; as?: { measure: string; count: number } };
+type Slot     = { id: string; name: Text; time?: string; kind: 'meal' | 'move' | 'other' };
+type Choice   = { ref: string; amount: Quantity };
+type Repeat =
+  | { type: 'schedule'; every: 'day' | 'week' | 'month'; interval: number;
+      weekdays?: number[]; count?: number; until?: string; except?: string[] }
+  | { type: 'quota'; per: 'day' | 'week' | 'month'; times: number; until?: string };
+type PlanItem = { slot: string; choices: Choice[]; repeat?: Repeat; from?: string; to?: string;
+                  by: string; note?: Text };
+type Fact     = { occ?: string; what?: string; other?: Text; amount?: Quantity;
+                  state: 'done' | 'partly' | 'not-today'; pain?: 0 | 1 | 2 };
+```
+
+## 2. Storage: IndexedDB and localStorage
+
+### IndexedDB, the main database
+
+| Database | Stores | Holds |
+|---|---|---|
+| `health-director` (one per device) | `profiles`, `device` | The profile list, the active profile, the device id |
+| `health-director~<profile scope>` (one per person) | `records` | Records. Index: kind |
+| | `facts` | Facts. Indexes: day; kind and day; occurrence key |
+| | `settings` | One entry per setting |
+| | `meta` | The database format and this device's markers |
+
+- **One write path:** a command reads, decides and writes in one transaction, whole or not at all, with every value checked by its kind's codec. Screens never touch the database.
+- **Tabs:** writes are serialised with Web Locks, and other tabs are told of changes over `BroadcastChannel`, so two tabs never interleave half a write.
+- **Persistent storage** is requested (`navigator.storage.persist()`) at the first real save. If refused, one plain line explains it.
+
+### localStorage, disposable and device-only
+
+| Use | Holds |
+|---|---|
+| **Startup mirror** | Theme, language, text scale, presentation and active profile, so the first paint has no flash. It is repaired from IndexedDB, and a test fails if it is ever read as the truth. |
+| **This device only** | Hints seen, permissions asked |
+| **Storage health** | When data was last saved here. If IndexedDB is later found empty while this says data existed, the app says plainly that the browser cleared it. Until backups exist ([PLAN §14](PLAN.md)), there is nothing to restore from, and plans written by family come back from the app itself. |
+
+**Every place data lives is listed once** in a registry, and a test fails on any store or key used without being listed.
+
+## 3. Where everything lives
+
+| What | Where |
+|---|---|
+| App code and styles | Built files on Firebase, cached by the service worker for offline use |
+| Fonts | `woff2` files in the repo with their licences, served by us |
+| Library content (nutrients, foods, dishes, exercises, plans, reference tables) | `content/` as typed TypeScript or JSON, validated by tests, built into files loaded per screen, cached offline |
+| The jointed figure and muscle shapes (drawing code) | `source/ui/art/` |
+| Poses and icons | `content/art/` |
+| Personal data | IndexedDB per person |
+| Startup mirror, device-only choices, storage health | `localStorage` |
+| Nothing | CDNs |

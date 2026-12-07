@@ -1,16 +1,28 @@
 # Health Director documentation
 
-Documentation is organized by enduring system concern rather than session history.
+## The redesign (planned; being built in phases)
+
+Start at [MASTER_PLAN.md](MASTER_PLAN.md).
 
 | Document | Purpose |
 | --- | --- |
-| [Architecture](ARCHITECTURE.md) | Authoritative `source/` TypeScript 7 modules, strict compiler/lint rules, build pipeline, views, and external dependencies. |
-| [Data and storage](DATA_AND_STORAGE.md) | `localStorage` state schema, unit normalization, legacy group normalization, strength standards data, and backup/restore. |
-| [Master plan](MASTER_PLAN.md) | **The redesign plan (1 Dec 2026, not yet built):** three presentations (Gym, Everything, a Hindi-first Simple), day slots with choices, schedules and quotas, a robust nutrient model and plan checks, exercise library and SVG art, simple reminders, IndexedDB per person, Firebase, phases, and everything deliberately deferred; each idea from Practice Director, Study Director, Calendar and Ayana kept only where this app needs it. Supersedes the roadmap in PLAN.md. |
-| [Product plan & roadmap](PLAN.md) | Completed TypeScript 7 baseline and planned expansion to meal planning and multi-modality activity tracking (gym, yoga, cardio, outdoors). Its roadmap is superseded by the master plan. |
+| [PLAN.md](PLAN.md) | What the app does, for whom, and how it feels |
+| [DECISIONS.md](DECISIONS.md) | Decision log with reversals, what was taken from each reference repository, history, references |
+| [DATA.md](DATA.md) | Kinds of data, the record envelope, storage, the write path |
+| [NUTRITION.md](NUTRITION.md) | Nutrient model and registry, sources and licences, targets |
+| [CHECKS.md](CHECKS.md) | The plan-check registry |
+| [BUILD.md](BUILD.md) | Code shape and rules, build, hosting, release, sessions, budgets, tests |
+| [STATUS.md](STATUS.md) | Where the building stands, work packages, what waits on the owner |
 
-Repository-level operational documents live at the root: [`README.md`](../README.md), [`AGENTS.md`](../AGENTS.md), [`CLAUDE.md`](../CLAUDE.md), and [`CHANGELOG.md`](../CHANGELOG.md).
+## Today's code (until package 1.8 retires these pages)
+
+| Document | Purpose |
+| --- | --- |
+| [Architecture](ARCHITECTURE.md) | Today's `source/` TypeScript 7 modules, compiler and lint rules, the single-file build, views, external dependencies |
+| [Data and storage](DATA_AND_STORAGE.md) | Today's `localStorage` state, units, group normalisation, strength standards, backup and restore |
+
+Repository-level documents live at the root: [`README.md`](../README.md), [`AGENTS.md`](../AGENTS.md), [`CLAUDE.md`](../CLAUDE.md) and [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Documentation rule
 
-Keep these files as **current-state specifications** (with [`PLAN.md`](PLAN.md) clearly marking unbuilt roadmap scope). When behaviour in `source/` or the build pipeline in `build/` changes, regenerate `index.html` and update the matching document, `CHANGELOG.md`, and `tests/` (`tests/smoke.cjs`, `tests/core.test.mjs`).
+The redesign documents are the authority for what is being built. If code and a document disagree, say which is wrong; when behaviour changes on the owner's word, change the document in the same commit. Today's-code pages stay accurate to `source/`, `build/` and `index.html` until they are retired.

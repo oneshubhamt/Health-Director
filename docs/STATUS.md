@@ -1,0 +1,70 @@
+# Where the building stands
+
+Kept by each session, at its end. Newest note first. The plan is in [PLAN.md](PLAN.md); how it is built is in [BUILD.md](BUILD.md).
+
+## Now
+
+**Phase 0 is done (7 Dec 2026):**
+
+- the master plan is split into this folder's documents;
+- `AGENTS.md` is rewritten;
+- the licences are checked ([NUTRITION.md §2](NUTRITION.md));
+- the nutrient registry is specified ([NUTRITION.md §3](NUTRITION.md)).
+
+**Next:** phase 1, starting with package 1.1 below.
+
+## Waiting on the owner
+
+| | What | Recommended |
+|---|---|---|
+| A | **NIN permission** for IFCT 2017 and ICMR-NIN 2020 (needed by phase 3) | Send the letter in [NUTRITION.md §6](NUTRITION.md) |
+| B | **Interim targets** until permission arrives | EFSA reference values, labelled as European, plus your own overrides as the doctor |
+| C | **Where the new app's code goes** in phase 1 | Package 1.1 moves today's app into `legacy/` (still buildable, for reference) and starts the new `source/`. The old app is removed once the Gym presentation is ready. This moves tracked files, so it needs your yes. |
+| D | **Your mother's and sister's content** (needed by phase 2) | [§3](#3-what-the-owner-still-has-to-supply) |
+
+## 1. Phases
+
+Each phase leaves something usable daily.
+
+| Phase | Delivers | Who can start using it |
+|---|---|---|
+| **0 Groundwork** | This plan split into the documents of [BUILD §3](BUILD.md). `AGENTS.md` and `CLAUDE.md` rewritten. Licence checks for IFCT 2017, ICMR-NIN 2020 and USDA FoodData Central. The nutrient registry specified. | — |
+| **1 Foundations and Gym** | The new project shape ([BUILD §1](BUILD.md)). The table of kinds and the IndexedDB store, per person, with format numbers, the one write path and simple undo. Presentations and the word list. The design kit with its gallery and SVG charts. The **Gym presentation, same layout in the new look**. The installable app, Firebase staging and release identity. | Your friend |
+| **2 Your mother** | Slots, choices, schedules, quotas and occurrences. Her plans, hardwired. The Simple presentation in Hindi: one-tap recording, "not today", the pain faces. "Set up for someone else", the For family door, reminders. **Done when she has used it unaided.** | Your mother |
+| **3 Food and nutrients** | The nutrient registry; the food library seed; dishes with yield; home measures; supplements. ICMR-NIN targets with the average requirement, RDA and upper limits. Intake with coverage, and 7- and 28-day averages. Food search. The plan-check registry. The Everything presentation. | You, your father |
+| **4 Exercise library and art** | The single library, exercise pages, the jointed SVG figure with poses and animation, glowing muscles | Everyone |
+| **5 Care** | The Care presentation, a plan builder, plans sent between phones as files and imported, seeing how a plan went | Your sister, you |
+
+Each phase is checked in screenshots at 390, 820 and 1440 px, in both themes and in every presentation it touches. The core logic has tests.
+
+## 2. Phase 1 packages
+
+Each package is one session's work. To start one, write: "Build package 1.N of docs/STATUS.md." A session reads [AGENTS.md](../AGENTS.md), this file, and the documents its package names.
+
+| Package | Builds | Read first | Done when |
+|---|---|---|---|
+| **1.1 Ground** | Today's app moved to `legacy/` (with the owner's yes). The new layout ([BUILD §1](BUILD.md)). The toolchain: TypeScript 7 strict, esbuild with code splitting, type-aware lint. The dependency-direction test. `core/rules.ts`. The typed English/Hindi word list, with the Simple word-limit check. The budget tests' harness. | BUILD | `npm run check` passes on an empty app shell; a wrong import arrow fails the test |
+| **1.2 Data** | The table of kinds with codecs and format numbers. The IndexedDB device and per-person databases. The one write path. Web Locks and `BroadcastChannel`. The `localStorage` startup mirror and storage health. `navigator.storage.persist()`. The registry of storage names. Simple undo. | DATA | Unit and browser tests: a write is whole or not at all; newer-format data is left untouched; the mirror is never read as the truth; undo restores |
+| **1.3 Shell and presentations** | The router. Registries of places and Today sections. The Gym, Everything and Simple presets. First run (language, who it is for). Settings basics. The start-up capability check. | PLAN §5 | Each preset opens its own screens; first run works by touch and keyboard |
+| **1.4 Design kit** | Colour roles (light and dark), type, spacing and motion tokens. Self-hosted fonts. Components. SVG charts (line, bar, spark, ring, band, heatmap, week strip). The development-only kit gallery. | PLAN §12, §13 | The gallery shows every component in both themes and at the Simple scale; contrast checks pass |
+| **1.5 Training core** | Today's training logic moved into `core/training` with its tests (agg, target, sug, streak, e1, standards, DOTS, plates, quick log). The roughly 90-exercise library as content. The muscle art in `ui/art`. | BUILD §4 | The existing behaviour tests pass against the new modules |
+| **1.6 Gym presentation** | Today's workout cockpit, weekly plan by muscle, Lifts, Body, More (with Copy backup / Restore), rest timer, plate calculator, welcome splash, and Cheer at Lively. All in the new look, with the same layout. | PLAN §7 | Browser journeys pass (log a set three ways, build a day, read a lift card, save a body entry); screenshots looked at by the owner |
+| **1.7 Install and hosting** | The manifest and icons. The service worker. The "new version ready" line. `build/stage-firebase.mjs`, `release.config.mjs` and the local launcher. The owner deploys by hand. | BUILD §2 | Installs and opens offline; staging output checked; nothing deploys by itself |
+| **1.8 Close** | Owner review of real screens. `legacy/` removed (with the owner's yes). `ARCHITECTURE.md` and `DATA_AND_STORAGE.md` retired. STATUS updated. | — | The owner's friend uses it |
+
+## 3. What the owner still has to supply
+
+**For phase 2, when the time comes:**
+
+- **Your mother:**
+  - her slots and usual times;
+  - the 2–4 foods she eats in each slot;
+  - the precautions to build in;
+  - her age, weight and conditions, if targets are to be personal;
+  - whether she reads digits as 1-2-3 or १-२-३;
+  - her phone's make, for the reminder method.
+- **Your sister:** the exercises for your mother, each with dose, schedule or quota, slot and precautions.
+
+**For phase 3:** your own slots, foods and targets, and the deeper nutrient discussion you mentioned.
+
+---
