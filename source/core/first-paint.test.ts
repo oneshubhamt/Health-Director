@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { isProfileId, type ProfileId } from '../domain/profile-id.ts';
 import type { StartupMirror } from '../domain/startup-mirror.ts';
 import { MIRROR_STATUSES } from '../domain/startup-mirror.ts';
 import { clampScale, firstRunPaint, planFirstPaint } from './first-paint.ts';
 import { RULES } from './rules.ts';
+
+/** A profile id for a test, checked as the app checks one. */
+function profileId(text: string): ProfileId {
+  if (!isProfileId(text)) throw new Error(`Not a profile id: ${text}`);
+  return text;
+}
 
 const MIRROR: StartupMirror = {
   v: 1,
@@ -11,7 +18,7 @@ const MIRROR: StartupMirror = {
   lang: 'hi',
   scale: 1.375,
   presentation: 'simple',
-  profile: 'prof_maa_1765100000000_k3x9',
+  profile: profileId('prof_maa_miw2k7c0_3f9c2b1e'),
 };
 
 describe('the first paint', () => {
@@ -21,7 +28,7 @@ describe('the first paint', () => {
       theme: 'dark',
       scale: 1.375,
       presentation: 'simple',
-      profileScope: 'prof_maa_1765100000000_k3x9',
+      profileScope: 'prof_maa_miw2k7c0_3f9c2b1e',
       mirror: 'read',
     });
   });

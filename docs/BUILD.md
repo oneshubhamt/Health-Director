@@ -39,7 +39,7 @@ Tests sit beside the code they test (`rules.test.ts` next to `rules.ts`); `tests
 **The rules of the code:**
 
 1. `core` is pure. The same inputs always give the same result. The `pure` compiler project (§2) checks `domain/`, `core/`, `content/` and `contracts/` without the DOM or Node, so a screen or storage there does not compile; the dependency test also refuses the clock and chance in them (`Date.now()`, `new Date()`, `Math.random()`).
-2. A screen never writes to storage; it issues a command, which writes in one transaction, whole or not at all.
+2. A screen never writes to storage; it issues a command, which writes in one transaction, whole or not at all. Only `source/data/` reaches the browser's data stores: anywhere else in `source/`, `localStorage`, `sessionStorage`, `indexedDB`, `navigator.storage` and `document.cookie` are lint errors (Practice Desk's "no second persistence path"). Cache Storage stays free for the service worker's copy of the app's own files.
 3. Every kind is declared once, in `domain/`.
 4. Dependencies point one way: `ui` → `app` → `core` → `domain` ← `data`. A test reads the import graph and fails on a wrong arrow. The graph is the compiler's own (`tsc --listFilesOnly --explainFiles`), so type-only imports, re-exports and dynamic imports count. The layers (`tools/layers.ts`; the test is `tests/dependency-direction.test.ts`):
 
@@ -58,8 +58,8 @@ Tests sit beside the code they test (`rules.test.ts` next to `rules.ts`); `tests
 
    App code imports no package, nothing from `legacy/` and no tooling, and a file in no layer fails.
 5. Nothing that can be worked out is stored.
-6. Every number lives in `core/rules.ts`. Reference tables live in `content/` with their sources. Numbers that decide what the app does are in `core/rules.ts`; engineering limits and budgets are in `contracts/production-limits.ts` and `contracts/performance-budgets.ts` (§2). Each value's note (unit, reason, source) sits in a separate object (`RULE_NOTES`, `LIMIT_NOTES`), typed so a value without a note does not compile, and kept apart so the reasons never ship to the browser.
-7. Every word on screen comes from the typed word list. `hi.ts` must have every key of `en.ts`, so a missing Hindi word is a compile error. Simple-presentation labels are checked for the word limit. The list is in `source/ui/kit/words/`; English declares the keys and `hi.ts` is typed by them, so a missing or extra key fails to compile. Simple labels are the keys starting `simple.`: each must be plain text (no values, since Simple shows no numbers) of at most `RULES.simpleLabelMaxWords` words, in both languages; a test checks them.
+6. Every number lives in `core/rules.ts`. Reference tables live in `content/` with their sources. Numbers that decide what the app does are in `core/rules.ts`; engineering limits and budgets are in `contracts/production-limits.ts` and `contracts/performance-budgets.ts` (§2). Each value's note (unit, reason, source) sits in a separate object (`RULE_NOTES`, `LIMIT_NOTES`), typed so a value without a note does not compile, and kept apart so the reasons never ship to the browser. Numbers live where their readers can reach them: `domain/` and `data/` sit below `core/` and cannot import it, so a limit they need belongs in `contracts/` (owner, 7 Dec 2026).
+7. Every word on screen comes from the typed word list. `hi.ts` must have every key of `en.ts`, so a missing Hindi word is a compile error. Simple-presentation labels are checked for the word limit. The list is in `source/ui/kit/words/`; English declares the keys and `hi.ts` is typed by them, so a missing or extra key fails to compile. Simple labels are the keys starting `simple.`: each must be plain text (no values, since Simple shows no numbers) of at most `RULES.simpleLabelMaxWords` words, in both languages; a test checks them. The compiler's part is proven on the real file: a probe removes a word from a copy of `hi.ts`, and adds one English lacks, and the compiler must refuse both.
 8. Presentations are data.
 
 TypeScript stays strict (TypeScript 7, all current compiler flags), with type-aware linting. The type gate refuses any comment that switches a check off (`@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, lint-disable comments).
@@ -69,14 +69,14 @@ TypeScript stays strict (TypeScript 7, all current compiler flags), with type-aw
 ## 2. Build, hosting and release
 
 - **Toolchain, pinned exactly** (as Study Director's `ts-exp`):
-  - Node 26.12.1 (`.node-version`) and npm 12.2.1 (`packageManager`);
+  - Node 26.12.1 (`.node-version`) and npm 12.2.1 (`packageManager`), also in `engines` and in `devEngines` with `onFail: error`, so npm refuses any other;
   - TypeScript 7.0.2;
   - oxlint 1.89.0 with its TypeScript 7 backend 7.0.2005;
   - esbuild 0.25.12;
   - `@types/node` 26.6.11, for the node project (owner, 7 Dec 2026);
   - an exact lockfile, with `engine-strict` and `save-exact` in `.npmrc`. npm 12 runs no install scripts; esbuild's is refused in `allowScripts` and is not needed.
 
-  Nothing in the toolchain ships to the browser. `npm run toolchain` (the first step of `npm run check`) checks the running Node and npm and every installed version against `contracts/dependency-inventory.ts`, which a test holds equal to `package.json` and the lockfile.
+  Nothing in the toolchain ships to the browser. `npm run toolchain` (the first step of `npm run check`) checks the running Node and npm and every installed version against `contracts/dependency-inventory.ts`, which a test holds equal to `package.json` and the lockfile. The inventory accounts for every package in the lockfile, not only the five direct ones: what each brings (`undici-types`) and the tools' platform binaries, counted per family, each with its version and licence (Study Director). A test also reads the bundler's own record of what reached the page and finds only this repository's source, never a package. `npm audit` needs the network, so it is not part of the check; package 1.1 ran it once (no findings), and it becomes a release check in package 1.7.
 - **One compiler project per environment**, sharing `tsconfig.base.json` with every strict flag:
 
   | Project | For | Libraries |
@@ -92,8 +92,10 @@ TypeScript stays strict (TypeScript 7, all current compiler flags), with type-aw
 
   Negative probes prove that the type, lint and dependency gates really fail on the faults they guard. They are in `tests/probes.test.ts`, each beside a clean twin that must pass:
   - per project, faults its libraries or strict flags must catch: a screen, a worker API or `process` where they do not belong; in pure code also storage, `toSorted` beyond ES2022, an unchecked index, an `undefined` optional property, an implicit `any`, an index-signature property read with a dot, an `enum`, an unused local and a missing return;
-  - per project, a floating promise the linter can see only with that project's types (DOM, WebWorker or Node); in pure code also `any` and a loose condition;
-  - a small repository with wrong arrows of every kind: type-only, dynamic, re-export, and a package.
+  - per project, a floating promise the linter can see only with that project's types (DOM, WebWorker or Node); in pure code also `any`, a loose condition, a misused promise, an unsafe call and a non-exhaustive switch;
+  - a small repository with wrong arrows of every kind: type-only, dynamic, re-export, and a package;
+  - the app's own type guarantees, on copies of the real files, each broken one way: a Hindi word missing or extra, a rule or limit without its note, a budget with neither a measurement nor a to-do. The unbroken copy must pass;
+  - storage reached from `ui/`, `app/` and the entry, which the linter must refuse, and from `data/`, which it must allow. oxlint reads override paths from its config file's folder, so this probe is a small repository with the real config copied in.
 - **Executable contracts** in `contracts/` (Study Director's pattern), read by code and tests alike:
 
   | File | Holds |
@@ -109,7 +111,9 @@ TypeScript stays strict (TypeScript 7, all current compiler flags), with type-aw
 - **An early boot script**, inline in the HTML shell and checked like the rest, runs before anything opens storage. It reads the startup mirror (theme, language, scale, presentation, active profile) and sets the profile scope, so the first paint has no flash ([DATA §2](DATA.md)).
   - It is `source/boot.ts`, bundled into one minified classic script and inlined first in `<head>`, before the stylesheet; at most 3,000 bytes (`production-limits`).
   - It reads the mirror through `data/` with `domain/`'s codec, works out the first paint in `core/`, and sets `lang`, `data-theme`, `data-mirror`, `data-presentation`, `data-profile-scope` and the `--scale` property on `<html>`. The app reads them back and checks them again.
-  - A newer version's mirror is held, not used; a missing or unreadable one gives the first-run defaults (English, the device's theme, the base size). Package 1.2 writes the mirror.
+  - A newer version's mirror is held, not used; a missing or unreadable one gives the first-run defaults (English, the device's theme, the base size), and no profile is guessed from it. Package 1.2 writes the mirror.
+  - The profile id must have its exact form (`prof_<name>_<time>_<random>`, Study Director's pattern, in `contracts/canonical-identities.ts`), because it becomes part of a database name; `domain/profile-id.ts` gives it a type that only the check can produce.
+  - `tests/boot.test.ts` runs the very bytes the page inlines, in a sandbox that holds only `localStorage` and the root element, through a usable, absent, newer, damaged and blocked mirror.
 - **Build:** esbuild (already used), ES modules with code splitting, so each screen and the library load only when used. `npm run build` writes `dist/`: the page from `source/shell.html` with its title from the word list and the boot script inline, the stylesheet, and the app as hashed modules. The build refuses a page that loads anything from elsewhere or carries any inline script but the boot script, and gives the same bytes every time.
 - **Offline:** a hand-written service worker of about a hundred lines: the app shell first, then each screen's files and the library as they are first used. The service worker is never a data authority (Study Director); an update waits for pending writes before it reloads, and messages crossing a worker boundary are validated.
 - **Installable:** a web app manifest with icons. It opens straight into the person's Today.

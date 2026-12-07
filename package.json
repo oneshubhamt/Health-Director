@@ -7,6 +7,18 @@
     "node": "26.12.1",
     "npm": "12.2.1"
   },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.12.1",
+      "onFail": "error"
+    },
+    "packageManager": {
+      "name": "npm",
+      "version": "12.2.1",
+      "onFail": "error"
+    }
+  },
   "scripts": {
     "check": "node build/check.mts",
     "toolchain": "node build/toolchain.mts",

@@ -29,7 +29,7 @@ Health Director/
 
 ## Toolchain
 
-Pinned exactly: **Node 26.12.1** (`.node-version`) and **npm 12.2.1**, TypeScript 7.0.2, oxlint 1.89.0 with oxlint-tsgolint 7.0.2005, esbuild 0.25.12 and `@types/node` 26.6.11. Nothing in the toolchain ships to the browser, and the app has no runtime dependencies.
+Pinned exactly: **Node 26.12.1** (`.node-version`) and **npm 12.2.1** (`engines` and `devEngines`, so npm refuses any other), TypeScript 7.0.2, oxlint 1.89.0 with oxlint-tsgolint 7.0.2005, esbuild 0.25.12 and `@types/node` 26.6.11. Nothing in the toolchain ships to the browser, and the app has no runtime dependencies.
 
 ```sh
 nvm install 26.12.1 && nvm use 26.12.1   # or any way of getting Node 26.12.1 and npm 12.2.1

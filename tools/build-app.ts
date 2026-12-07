@@ -40,6 +40,11 @@ export interface BuildResult {
   readonly shell: readonly string[];
   readonly files: readonly BuiltFile[];
   readonly bootBytes: number;
+  /**
+   * Every source file that reached the page (the boot script, the app and its stylesheet), relative to
+   * the root, from the bundler's own record. A package would show here as a path in `node_modules/`.
+   */
+  readonly inputs: readonly string[];
 }
 
 function invariant(condition: boolean, message: string): asserts condition {
@@ -54,8 +59,17 @@ function escapeHtml(text: string): string {
     .replaceAll('"', '&quot;');
 }
 
+interface BootBundle {
+  readonly code: string;
+  readonly inputs: readonly string[];
+}
+
 /** The early boot script, bundled and minified into one classic script for inlining. */
 export async function buildBoot(root: string = ROOT): Promise<string> {
+  return (await bundleBoot(root)).code;
+}
+
+async function bundleBoot(root: string): Promise<BootBundle> {
   const result = await build({
     absWorkingDir: root,
     entryPoints: [BOOT_ENTRY],
@@ -67,6 +81,7 @@ export async function buildBoot(root: string = ROOT): Promise<string> {
     minify: true,
     charset: 'utf8',
     legalComments: 'none',
+    metafile: true,
     logLevel: 'silent',
   });
   const [output] = result.outputFiles;
@@ -77,7 +92,7 @@ export async function buildBoot(root: string = ROOT): Promise<string> {
   const bytes = Buffer.byteLength(code, 'utf8');
   const limit = PRODUCTION_LIMITS.bootScriptMaxBytes;
   invariant(bytes <= limit, `The boot script is ${bytes} bytes; the limit is ${limit}.`);
-  return code;
+  return { code, inputs: Object.keys(result.metafile.inputs) };
 }
 
 /** The output files the entry needs before it can run: itself and every chunk it imports statically. */
@@ -136,7 +151,7 @@ export async function buildApp({ root = ROOT, outDir }: BuildOptions): Promise<B
   invariant(place === 'dist' || place.startsWith('.tmp/'), `Refusing to build into ${place}: use dist or .tmp/.`);
   fs.rmSync(out, { recursive: true, force: true });
 
-  const boot = await buildBoot(root);
+  const { code: boot, inputs: bootInputs } = await bundleBoot(root);
   const result = await build({
     absWorkingDir: root,
     entryPoints: { main: APP_ENTRY, base: STYLES_ENTRY },
@@ -189,5 +204,6 @@ export async function buildApp({ root = ROOT, outDir }: BuildOptions): Promise<B
     shell: shellFiles,
     files,
     bootBytes: Buffer.byteLength(boot, 'utf8'),
+    inputs: [...new Set([...bootInputs, ...Object.keys(result.metafile.inputs)])].sort(),
   };
 }

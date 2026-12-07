@@ -4,6 +4,26 @@ Kept by each session, at its end. Newest note first. The plan is in [PLAN.md](PL
 
 ## Now
 
+**Package 1.1, follow-up (7 Dec 2026).** On the owner's word, after reading Study Director's `ts-exp` code and Practice Desk's architecture test ([REFERENCES.md](REFERENCES.md)):
+
+- **Storage names** are `swasthos`, `swasthos~<profile id>` and `swasthos.*` (owner).
+- **Numbers** live where their readers can reach them: what the app does in `core/rules.ts`, engineering limits and budgets in `contracts/` (owner; [DECISIONS](DECISIONS.md)).
+- **The Hindi line** of the shell is approved (owner).
+- **Profile ids** have one exact form (`prof_<name>_<time>_<random>`, Study Director's pattern). They carry a type that only the check produces, and the app checks them again when it reads them back from the page.
+- **New checks:**
+  - the shipped boot script, run in a sandbox (`tests/boot.test.ts`);
+  - the whole lockfile accounted for, 77 packages with versions and licences;
+  - only this repository's source reaching the page, by the bundler's own record;
+  - `devEngines`, which npm enforces (tried with a wrong Node: install and run both refused);
+  - storage only through `data/`, as a lint rule;
+  - mutation probes proving the type guarantees on the real files: a Hindi word missing or extra, a note missing, a budget missing;
+  - lint probes for misused promises, unsafe calls and non-exhaustive switches.
+- **`npm audit`**: no findings (run by hand; it needs the network, so it is not in `npm run check`).
+
+*Proof:* `npm run check` passes in about 8 seconds. Typecheck admits 67 files (46 new, 21 legacy); lint covers 46 files; 112 tests, of which 108 pass and 4 budgets are to-do; the boot script is 2,378 bytes (limit 3,000); `legacy:verify` passes.
+
+*For package 1.2* (Study Director's fail-closed rule): a mirror that is present but unreadable, newer or blocked is not a first run. The active profile comes from the device's database, and nothing is guessed from a damaged mirror.
+
 **Package 1.1 Ground is done (7 Dec 2026),** on `working` in commit `a1954df`.
 
 *Proof:* `npm run check` passes on Node 26.12.1 and npm 12.2.1, in about 5 seconds:
@@ -38,9 +58,9 @@ Kept by each session, at its end. Newest note first. The plan is in [PLAN.md](PL
 *Left for later packages, or to note:*
 - **1.2:** the mirror's writer and repair, storage health, the databases' layout versions and the kinds' format numbers (the ledger's `layouts` and `kinds` are empty), and the test that every store and key in use is listed. Tests of `data/` over `fake-indexeddb` will need IndexedDB's types, which the node project (Node's libraries, no DOM) lacks: either a test project with the DOM, or the DOM's types in the node project. `fake-indexeddb` and `playwright` (decision F) are not installed yet; they arrive with the code that uses them.
 - **Budgets still to measure:** one person's year of data (1.2), tap response (1.3), a year of facts (1.5), offline start (1.7).
-- **Hindi:** the shell's one line, "नया ऐप बन रहा है।", awaits the owner's eye; package 1.3 replaces it.
+- **Hindi:** the shell's one line, "नया ऐप बन रहा है।", awaits the owner's eye; package 1.3 replaces it. *(Approved by the owner later the same day.)*
 - **The layers:** `ui` reaches the library through `app`, not directly. If the art of 1.4–1.5 needs `ui/art` to read `content/`, that arrow is added in `tools/layers.ts` with its reason.
-- **Study Director's code** was not opened this session (adding the repository was refused), so the contracts and the boot script follow [REFERENCES.md](REFERENCES.md) and this folder's descriptions of it.
+- **Study Director's code** was not opened this session (adding the repository was refused), so the contracts and the boot script follow [REFERENCES.md](REFERENCES.md) and this folder's descriptions of it. *(Read later the same day, with the owner's permission; see the follow-up above.)*
 - **The gym tracker's page** is now `legacy/index.html` on `working`; `main` is unchanged.
 
 **Next:** package 1.2.

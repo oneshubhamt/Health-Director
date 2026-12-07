@@ -8,7 +8,13 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { DATABASES, LOCAL_STORAGE_KEYS } from '../contracts/canonical-identities.ts';
 import { DATA_ARCHITECTURE } from '../contracts/data-architecture.ts';
-import { DEV_DEPENDENCIES, RUNTIME_DEPENDENCIES, TOOLCHAIN } from '../contracts/dependency-inventory.ts';
+import {
+  DEV_DEPENDENCIES,
+  PLATFORM_BINARIES,
+  RUNTIME_DEPENDENCIES,
+  TOOLCHAIN,
+  TRANSITIVE_DEPENDENCIES,
+} from '../contracts/dependency-inventory.ts';
 import { FORMAT_LEDGER, type FormatEntry, type FormatLedger } from '../contracts/format-ledger.ts';
 import { PERFORMANCE_BUDGETS } from '../contracts/performance-budgets.ts';
 import { LIMIT_NOTES, PRODUCTION_LIMITS } from '../contracts/production-limits.ts';
@@ -38,6 +44,14 @@ const expectedVersions = Object.fromEntries(
   Object.entries(DEV_DEPENDENCIES).map(([name, dependency]) => [name, dependency.version]),
 );
 
+/** Every package the lockfile installs, by name. */
+const lockedField = at(lockfile, 'packages');
+const lockedPackages = new Map(
+  Object.entries(isRecord(lockedField) ? lockedField : {})
+    .filter(([key]) => key.startsWith('node_modules/'))
+    .map(([key, value]) => [key.slice('node_modules/'.length), value]),
+);
+
 describe('the dependency inventory', () => {
   it('matches package.json exactly: the same dev dependencies at the same exact versions', () => {
     assert.deepEqual(at(packageJson, 'devDependencies'), expectedVersions);
@@ -50,9 +64,13 @@ describe('the dependency inventory', () => {
     }
   });
 
-  it('pins Node and npm in .node-version, engines and packageManager', () => {
+  it('pins Node and npm in .node-version, engines, devEngines and packageManager', () => {
     assert.equal(fs.readFileSync(path.join(ROOT, '.node-version'), 'utf8').trim(), TOOLCHAIN.node);
     assert.deepEqual(at(packageJson, 'engines'), { node: TOOLCHAIN.node, npm: TOOLCHAIN.npm });
+    assert.deepEqual(at(packageJson, 'devEngines'), {
+      runtime: { name: 'node', version: TOOLCHAIN.node, onFail: 'error' },
+      packageManager: { name: 'npm', version: TOOLCHAIN.npm, onFail: 'error' },
+    });
     assert.equal(at(packageJson, 'packageManager'), `npm@${TOOLCHAIN.npm}`);
   });
 
@@ -67,8 +85,53 @@ describe('the dependency inventory', () => {
   });
 
   it('gives every dependency its reason', () => {
-    for (const [name, dependency] of Object.entries(DEV_DEPENDENCIES)) {
+    for (const [name, dependency] of Object.entries({ ...DEV_DEPENDENCIES, ...TRANSITIVE_DEPENDENCIES })) {
       assert.ok(dependency.why.trim().length > 0, name);
+    }
+  });
+
+  it('accounts for every package in the lockfile exactly once: direct, brought by one, or a platform binary', () => {
+    assert.ok(lockedPackages.size > Object.keys(DEV_DEPENDENCIES).length);
+    for (const [name, locked] of lockedPackages) {
+      const families = PLATFORM_BINARIES.filter((family) => name.startsWith(family.prefix));
+      const homes = [
+        Object.hasOwn(DEV_DEPENDENCIES, name),
+        Object.hasOwn(TRANSITIVE_DEPENDENCIES, name),
+        families.length > 0,
+      ].filter(Boolean).length;
+      assert.equal(homes, 1, `${name} is listed ${String(homes)} times`);
+      assert.equal(families.length <= 1, true, name);
+      assert.equal(at(locked, 'dev'), true, `${name} is installed for development only`);
+    }
+  });
+
+  it('locks each package brought by a dependency at its version and licence, from the package that brings it', () => {
+    for (const [name, dependency] of Object.entries(TRANSITIVE_DEPENDENCIES)) {
+      const locked = lockedPackages.get(name);
+      assert.equal(at(locked, 'version'), dependency.version, `${name} version`);
+      assert.equal(at(locked, 'license'), dependency.licence, `${name} licence`);
+      const asked = at(lockedPackages.get(dependency.from), 'dependencies');
+      assert.ok(isRecord(asked) && Object.hasOwn(asked, name), `${dependency.from} brings ${name}`);
+    }
+  });
+
+  it("keeps each tool's platform binaries at the tool's version, counted, and optional", () => {
+    for (const family of PLATFORM_BINARIES) {
+      const members = [...lockedPackages].filter(([name]) => name.startsWith(family.prefix));
+      assert.equal(members.length, family.count, `${family.prefix} count`);
+      for (const [name, locked] of members) {
+        assert.equal(at(locked, 'version'), family.version, `${name} version`);
+        assert.equal(at(locked, 'license'), family.licence, `${name} licence`);
+        assert.equal(at(locked, 'optional'), true, `${name} is optional: npm installs only this machine's`);
+      }
+      assert.equal(family.version, DEV_DEPENDENCIES[family.from].version, `${family.prefix} matches ${family.from}`);
+      const listed = at(lockedPackages.get(family.from), 'optionalDependencies');
+      assert.ok(isRecord(listed), family.from);
+      assert.deepEqual(
+        Object.keys(listed).sort(),
+        members.map(([name]) => name).sort(),
+        `${family.from} lists exactly its family`,
+      );
     }
   });
 });
@@ -95,6 +158,14 @@ describe('the data architecture and the canonical identities', () => {
     for (const [name, family] of Object.entries(DATA_ARCHITECTURE)) {
       assert.equal(family.class === 'derived', family.home.in === 'nowhere', name);
     }
+  });
+
+  it('names every database and key for the app, SwasthOS', () => {
+    const names = [
+      ...Object.values(DATABASES).map((database) => database.name),
+      ...Object.values(LOCAL_STORAGE_KEYS),
+    ];
+    for (const name of names) assert.match(name, /^swasthos(?:$|[~.])/u, name);
   });
 
   it('keeps every name unique', () => {

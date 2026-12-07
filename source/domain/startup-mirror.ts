@@ -18,12 +18,10 @@ import {
   type PresentationId,
   type Theme,
 } from './choices.ts';
+import { isProfileId, type ProfileId } from './profile-id.ts';
 
 /** The format this version writes and reads, from the format ledger. */
 export const STARTUP_MIRROR_FORMAT = FORMAT_LEDGER.startupMirror.current;
-
-/** What a profile id starts with (PLAN §5: `prof_<name>_<time>_<random>`). */
-const PROFILE_ID_PATTERN = /^prof_\S+$/u;
 
 export interface StartupMirror {
   readonly v: typeof STARTUP_MIRROR_FORMAT;
@@ -33,7 +31,7 @@ export interface StartupMirror {
   readonly scale: number;
   readonly presentation: PresentationId;
   /** The active profile's id, which is also its storage scope. */
-  readonly profile: string;
+  readonly profile: ProfileId;
 }
 
 const FIELDS = ['v', 'theme', 'lang', 'scale', 'presentation', 'profile'] as const;
@@ -94,7 +92,7 @@ export function decodeStartupMirror(raw: string | null): MirrorReading {
   if (!isOneOf(LANGUAGES, lang)) return unreadable('lang');
   if (typeof scale !== 'number' || !Number.isFinite(scale) || scale <= 0) return unreadable('scale');
   if (!isOneOf(PRESENTATION_IDS, presentation)) return unreadable('presentation');
-  if (typeof profile !== 'string' || !PROFILE_ID_PATTERN.test(profile)) return unreadable('profile');
+  if (!isProfileId(profile)) return unreadable('profile');
 
   return {
     status: 'read',

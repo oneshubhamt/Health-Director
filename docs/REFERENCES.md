@@ -14,6 +14,7 @@ All repositories are the owner's, at `https://github.com/oneshubhamt/<name>`. Cl
 |---|---|---|
 | `main` | `3dc7787` | `docs/architecture.md`, `docs/areas/ui.md`, `docs/areas/data-and-storage.md`, `source/core/profiles.js`, `release.config.mjs` |
 | `ts-exp` | `5805e62` (1 Dec 2026) | `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/TYPESCRIPT.md`, `docs/DATA-CONTRACTS.md`, `docs/typescript/DECISIONS.md`, `docs/VERIFICATION.md`, `docs/BACKUP-ENGINE.md` (shape, engine rules, sync through Drive), `contracts/` (`format-ledger`, `performance-budgets`), the `build/` file list |
+| `ts-exp`, code (7 Dec, package 1.1, owner's permission) | `5805e62` | `package.json`, every `tsconfig*.json`, `.oxlintrc.json`; all of `contracts/` (`canonical-identities`, `data-architecture` from the start, `dependency-inventory`, `format-ledger`, `performance-budgets`, `production-limits`); `build/typecheck.mts`, `build/typescript-projects.mts`; `source/host/profile-scope.ts` (its early script); the tests `typescript-gates`, `production-limits`, `format-ledger`, `performance-budgets`, `dependency-assurance` and `profile-scope` under `tests/helpers/verification/` |
 
 **The new backup and sync design (read 7 Dec, after the owner pointed to it):**
 
@@ -84,6 +85,27 @@ No file named `backup.md` exists in any branch of the owner's repositories that 
 | Five-step procedure; evidence tied to commit and command; partial closure stated; one owner per fact | [BUILD §3](BUILD.md) |
 | Tests follow what is at stake; failure part-way is tested | [BUILD §3](BUILD.md) |
 | Backup and sync engine design, for later | [PLAN §14](PLAN.md) |
+
+**Taken in package 1.1, from its code:**
+
+| Lesson | Where it lives here |
+|---|---|
+| Profile ids in one exact, short form (`prof_<name>_<time>_<random>`), because the id is part of a database name | `contracts/canonical-identities.ts`, `source/domain/profile-id.ts` |
+| An unreadable or ambiguous start-up record never becomes "no profile": nothing is guessed, and storage decides | `core/first-paint.ts`; noted for package 1.2 in [STATUS](STATUS.md) |
+| The early script tested as it ships, in a sandbox holding only `localStorage` | `tests/boot.test.ts` |
+| The dependency inventory covers the whole lockfile (transitive packages and platform binaries too), with version, licence and use; what ships is checked against the bundler's own inputs | `contracts/dependency-inventory.ts`, `tests/contracts.test.ts`, `tests/build.test.ts` |
+| `devEngines` with `onFail: error`, beside `engines` | `package.json` |
+| Negative probes that check for the intended diagnostic, not just a failure; lint probes for misused promises, unsafe calls and non-exhaustive switches | `tests/probes.test.ts` |
+| Compile-time proof of the app's own type guarantees (its `types/checks/`) | Mutation probes on the real files, in `tests/probes.test.ts` |
+| `npm audit` before a release | Run by hand in 1.1 (0 findings); a release check from package 1.7 |
+
+**Left from its code, and why:**
+
+- **Freezing contracts and checking their relations when they load.** Here `as const` makes them read-only to the compiler, and the tests check their relations; freezing would add bytes to the boot script.
+- **Explicit file lists per compiler project.** Here each file's project follows from where it lives, and the type gate refuses a file its project does not include.
+- **`@ts-expect-error` fixtures for type guarantees.** Here no suppression is allowed anywhere; the probes break copies of the real files instead.
+- **A version in each storage key's name.** Here the format number lives in the stored value, under the format ledger.
+- **A software bill of materials, and `npm audit` inside every check.** The audit needs the network; the check runs offline.
 
 **Left, and why:**
 
@@ -178,6 +200,8 @@ Not read, because they are exam-specific: the memory schedule, papers, scoring a
 - **Identity is separate from revision:** a food's id is not its composition's version.
 - **No behaviour inferred from a name.** Practice Desk never infers tools from an exam's name; here, nothing about a food or exercise is inferred from its name, only from its declared data and tags.
 - **Generated artefacts are never hand-edited.**
+
+**Read in package 1.1** (`52bd494`): `tests/architecture-boundaries.test.mjs`, the model for the dependency-direction test. **Taken:** its "no second persistence path" check, here as a lint rule. Outside `source/data/`, the browser's data stores are lint errors in the app. Of its other checks, vendors behind adapters is covered here by allowing the app no packages at all, and acyclic modules by the `import/no-cycle` lint rule. Its check that everything is reachable from the composition root is left until there are screens to reach.
 
 **Left:**
 

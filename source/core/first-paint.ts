@@ -7,6 +7,7 @@
  */
 
 import type { Language, PresentationId, Theme } from '../domain/choices.ts';
+import type { ProfileId } from '../domain/profile-id.ts';
 import type { MirrorReading, MirrorStatus } from '../domain/startup-mirror.ts';
 import { RULES } from './rules.ts';
 
@@ -16,8 +17,12 @@ export interface FirstPaint {
   readonly scale: number;
   /** `null` until someone has chosen a presentation (first run). */
   readonly presentation: PresentationId | null;
-  /** The active profile's storage scope, a hint until IndexedDB confirms it. `null` on first run. */
-  readonly profileScope: string | null;
+  /**
+   * The active profile's storage scope, a hint until IndexedDB confirms it. `null` whenever the mirror
+   * gives none (absent, unreadable, newer or unavailable): no profile is guessed, and the device's
+   * database decides (package 1.2).
+   */
+  readonly profileScope: ProfileId | null;
   /** What reading the mirror found, kept for diagnostics. */
   readonly mirror: MirrorStatus;
 }

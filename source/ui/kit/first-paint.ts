@@ -13,6 +13,7 @@ import {
   THEMES,
   isOneOf,
 } from '../../domain/choices.ts';
+import { isProfileId } from '../../domain/profile-id.ts';
 import { MIRROR_STATUSES } from '../../domain/startup-mirror.ts';
 import { clampScale, firstRunPaint, type FirstPaint } from '../../core/first-paint.ts';
 
@@ -41,7 +42,7 @@ export function readFirstPaint(root: HTMLElement): FirstPaint {
     theme: isOneOf(THEMES, theme) ? theme : fallback.theme,
     scale: Number.isNaN(scale) ? fallback.scale : clampScale(scale),
     presentation: isOneOf(PRESENTATION_IDS, presentation) ? presentation : null,
-    profileScope: profileScope === undefined || profileScope === '' ? null : profileScope,
+    profileScope: isProfileId(profileScope) ? profileScope : null,
     mirror: fallback.mirror,
   };
 }

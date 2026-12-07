@@ -224,6 +224,23 @@ const LINT_FAULTS: Readonly<Record<Probed, readonly Fault[]>> = {
       text: 'export function named(name: string | undefined): number {\n  return name ? 1 : 0;\n}\n',
       expect: 'typescript(strict-boolean-expressions)',
     },
+    {
+      file: 'misused-promise.ts',
+      text: 'export const callback: () => void = async () => {\n  await Promise.resolve();\n};\n',
+      expect: 'typescript(no-misused-promises)',
+    },
+    {
+      file: 'unsafe-call.ts',
+      text: 'export function call(text: string): void {\n  const value = JSON.parse(text);\n  value.call();\n}\n',
+      expect: 'typescript(no-unsafe-call)',
+    },
+    {
+      file: 'non-exhaustive.ts',
+      text:
+        "export function count(choice: 'a' | 'b'): number {\n  switch (choice) {\n    case 'a':\n      return 1;\n  }\n" +
+        '  return 0;\n}\n',
+      expect: 'typescript(switch-exhaustiveness-check)',
+    },
   ],
   browser: [
     { file: 'floating.ts', text: 'export function ask(): void {\n  navigator.storage.persist();\n}\n', expect: FLOATING },
@@ -278,6 +295,149 @@ function resultsFor(project: Probed): NonNullable<ReturnType<typeof results.get>
   return found;
 }
 
+// ── The type guarantees, on the real files ────────────────────────────────────────────────────
+// Rules 6 and 7 and the budget harness rest on types: a missing Hindi word, a number without its
+// note, a budget without a measurement must not compile. Each probe copies the real file, breaks it in
+// one way, and type-checks it in its own project; the unbroken copy must pass. A file whose layout no
+// longer matches its probe fails here too, so the probe is kept up to date with the file.
+
+/** A change to one real file that its types must refuse. */
+interface Mutation {
+  readonly name: string;
+  readonly file: string;
+  readonly project: Probed;
+  readonly change: (text: string) => string;
+  readonly expect: string;
+}
+
+/** Removes one `key: { … },` entry, two spaces in, from the object exported as `object`. */
+function removeEntry(object: string, key: string): (text: string) => string {
+  return (text) => {
+    const start = text.indexOf(`export const ${object}`);
+    assert.ok(start >= 0, `${object} is declared`);
+    const open = text.indexOf(`\n  ${key}: {\n`, start);
+    assert.ok(open >= 0, `${object}.${key} is laid out as an entry`);
+    const close = text.indexOf('\n  },', open);
+    assert.ok(close >= 0, `${object}.${key} closes`);
+    return text.slice(0, open) + text.slice(close + '\n  },'.length);
+  };
+}
+
+/** Replaces text that must occur exactly once. */
+function replaceOnce(find: string, replacement: string): (text: string) => string {
+  return (text) => {
+    assert.equal(text.split(find).length, 2, `${JSON.stringify(find)} occurs once`);
+    return text.replace(find, () => replacement);
+  };
+}
+
+const MUTATIONS: readonly Mutation[] = [
+  {
+    name: 'a Hindi word missing',
+    file: 'source/ui/kit/words/hi.ts',
+    project: 'browser',
+    change: (text) => text.replace(/^ {2}'shell\.status': .*\n/mu, ''),
+    expect: 'TS2741',
+  },
+  {
+    name: 'a Hindi word English does not have',
+    file: 'source/ui/kit/words/hi.ts',
+    project: 'browser',
+    change: replaceOnce('export const hi: WordList = {\n', "export const hi: WordList = {\n  'shell.unknown': 'x',\n"),
+    expect: 'TS2353',
+  },
+  {
+    name: 'a rule without its note',
+    file: 'source/core/rules.ts',
+    project: 'pure',
+    change: removeEntry('RULE_NOTES', 'textScaleMax'),
+    expect: 'TS2741',
+  },
+  {
+    name: 'a limit without its note',
+    file: 'contracts/production-limits.ts',
+    project: 'pure',
+    change: removeEntry('LIMIT_NOTES', 'bootScriptMaxBytes'),
+    expect: 'TS2741',
+  },
+  {
+    name: 'a budget with neither a measurement nor a to-do',
+    file: 'tools/budgets.ts',
+    project: 'node',
+    change: removeEntry('MEASUREMENTS', 'personYear'),
+    expect: 'TS2741',
+  },
+];
+
+/** A copy of a real file whose relative imports still reach the real files beside the original. */
+function copyFor(file: string, dir: string): string {
+  const from = path.dirname(path.join(ROOT, file));
+  return fs
+    .readFileSync(path.join(ROOT, file), 'utf8')
+    .replace(/(from\s+|import\s*\(\s*)'(\.{1,2}\/[^']+)'/gu, (_whole, lead: string, specifier: string) => {
+      const target = path.relative(dir, path.resolve(from, specifier)).split(path.sep).join('/');
+      return `${lead}'${target.startsWith('.') ? target : `./${target}`}'`;
+    });
+}
+
+const mutationRuns = await Promise.all(
+  MUTATIONS.map(async (mutation, index) => {
+    const name = path.basename(mutation.file);
+    const brokenDir = probeProject(mutation.project, `mutation-${String(index)}`, { [name]: '' });
+    const cleanDir = probeProject(mutation.project, `unmutated-${String(index)}`, { [name]: '' });
+    const original = copyFor(mutation.file, cleanDir);
+    fs.writeFileSync(path.join(cleanDir, name), original, 'utf8');
+    fs.writeFileSync(path.join(brokenDir, name), mutation.change(copyFor(mutation.file, brokenDir)), 'utf8');
+    const [broken, clean] = await Promise.all([typeCheck(brokenDir), typeCheck(cleanDir)]);
+    return { mutation, name, broken, clean };
+  }),
+);
+
+// ── No second way to storage ──────────────────────────────────────────────────────────────────
+// Only source/data/ may reach the browser's data stores (BUILD §1). The linter enforces it by path,
+// and oxlint reads override paths from the config file's own folder, so the probe is a small
+// repository with the real config copied in byte for byte.
+
+const STORAGE_FAULTS: readonly Fault[] = [
+  {
+    file: 'source/ui/peek.ts',
+    text: "export function peek(): string | null {\n  return localStorage.getItem('k');\n}\n",
+    expect: 'eslint(no-restricted-globals)',
+  },
+  {
+    file: 'source/app/open.ts',
+    text: 'export const database = window.indexedDB;\n',
+    expect: 'eslint(no-restricted-properties)',
+  },
+  {
+    file: 'source/main.ts',
+    text: 'export const quota = navigator.storage;\n',
+    expect: 'eslint(no-restricted-properties)',
+  },
+];
+const STORAGE_CLEAN: Files = {
+  'source/data/store.ts': "export function read(): string | null {\n  return localStorage.getItem('k');\n}\n",
+};
+
+async function lintStorageProbe(name: string, files: Files): Promise<RunResult> {
+  const root = writeFolder(name, files, {
+    extends: path.join(ROOT, 'tsconfig.browser.json'),
+    include: [],
+    files: Object.keys(files),
+  });
+  fs.copyFileSync(path.join(ROOT, '.oxlintrc.json'), path.join(root, '.oxlintrc.json'));
+  return runAsync(
+    binPath('oxlint'),
+    ['--type-aware', '--tsconfig', 'tsconfig.json', '--config', '.oxlintrc.json', '--deny-warnings', '--no-ignore', '--format', 'json', ...Object.keys(files)],
+    root,
+  );
+}
+
+const [storageFaults, storageClean] = await Promise.all([
+  lintStorageProbe('storage-faults', faultFiles(STORAGE_FAULTS)),
+  lintStorageProbe('storage-clean', STORAGE_CLEAN),
+]);
+
 describe('the type gate', () => {
   it('probes every project the type gate checks', () => {
     assert.deepEqual(
@@ -315,6 +475,31 @@ describe('the lint gate', () => {
       assert.deepEqual([...lintErrors(cleanLint).keys()], []);
     });
   }
+});
+
+describe('the type guarantees, on the real files', () => {
+  for (const { mutation, name, broken, clean } of mutationRuns) {
+    it(`${mutation.file}: refuses ${mutation.name}`, () => {
+      assert.equal(clean.status, 0, `the unbroken copy must pass:\n${clean.stdout}${clean.stderr}`);
+      assert.notEqual(broken.status, 0);
+      assert.ok(typeErrors(broken).get(name)?.has(mutation.expect) === true, `${mutation.expect} expected:\n${broken.stdout}`);
+    });
+  }
+});
+
+describe('no second way to storage', () => {
+  it('refuses the browser\'s data stores anywhere in the app but source/data/', () => {
+    assert.notEqual(storageFaults.status, 0);
+    const found = lintErrors(storageFaults);
+    for (const fault of STORAGE_FAULTS) {
+      assert.ok(found.get(path.basename(fault.file))?.has(fault.expect) === true, `${fault.file}: ${fault.expect}\n${storageFaults.stdout}`);
+    }
+  });
+
+  it('lets source/data/ reach them', () => {
+    assert.equal(storageClean.status, 0, storageClean.stdout + storageClean.stderr);
+    assert.deepEqual([...lintErrors(storageClean).keys()], []);
+  });
 });
 
 // ── The dependency-direction test ─────────────────────────────────────────────────────────────

@@ -16,10 +16,10 @@ export interface DatabaseIdentity {
 
 export const DATABASES = {
   /** One per device: the profile list, the active profile, the device id. */
-  device: { name: 'health-director', perProfile: false, stores: ['profiles', 'device'] },
-  /** One per person: `health-director~<profile scope>`. */
+  device: { name: 'swasthos', perProfile: false, stores: ['profiles', 'device'] },
+  /** One per person: `swasthos~<profile scope>`. */
   person: {
-    name: 'health-director~',
+    name: 'swasthos~',
     perProfile: true,
     stores: ['records', 'facts', 'settings', 'meta'],
   },
@@ -27,14 +27,24 @@ export const DATABASES = {
 
 export const LOCAL_STORAGE_KEYS = {
   /** Theme, language, scale, presentation and active profile, for a first paint with no flash. */
-  startupMirror: 'health-director.startup-mirror',
+  startupMirror: 'swasthos.startup-mirror',
   /** Choices that belong to this device only: hints seen, permissions asked. */
-  deviceOnly: 'health-director.device-only',
+  deviceOnly: 'swasthos.device-only',
   /** When data was last saved here: the engine's recovery marker (DATA §2). */
-  storageHealth: 'health-director.storage-health',
+  storageHealth: 'swasthos.storage-health',
 } as const satisfies Readonly<Record<string, string>>;
+
+/**
+ * The spelling of a profile id (PLAN §5: `prof_<name>_<time>_<random>`), Study Director's: the name
+ * as 1–24 lowercase letters or digits, the time in base 36 (6–12 characters), and eight hex digits of
+ * chance. A profile id is also the person's storage scope, part of their database name, so only this
+ * exact, short, plain form is accepted anywhere: at most 51 characters, nothing a name could break on.
+ * Package 1.2 makes ids that match it.
+ */
+export const PROFILE_ID_PATTERN = /^prof_[a-z0-9]{1,24}_[a-z0-9]{6,12}_[a-f0-9]{8}$/u;
 
 export const CANONICAL_IDENTITIES = {
   databases: DATABASES,
   localStorage: LOCAL_STORAGE_KEYS,
+  profileId: PROFILE_ID_PATTERN,
 } as const;

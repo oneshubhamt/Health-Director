@@ -49,6 +49,41 @@
       }
     },
     {
+      // No second way to storage (BUILD §1; Practice Desk's architecture test): in the app, only
+      // source/data/ may reach the browser's data stores. Cache Storage stays free for the service
+      // worker's copy of the app's own files (package 1.7), which is never data.
+      "files": ["source/**"],
+      "rules": {
+        "eslint/no-restricted-globals": [
+          "error",
+          { "name": "localStorage", "message": "Only source/data/ touches storage (BUILD §1): go through a data port." },
+          { "name": "sessionStorage", "message": "Only source/data/ touches storage (BUILD §1): go through a data port." },
+          { "name": "indexedDB", "message": "Only source/data/ touches storage (BUILD §1): go through a data port." }
+        ],
+        "eslint/no-restricted-properties": [
+          "error",
+          { "object": "window", "property": "localStorage", "message": "Only source/data/ touches storage (BUILD §1): go through a data port." },
+          { "object": "window", "property": "sessionStorage", "message": "Only source/data/ touches storage (BUILD §1): go through a data port." },
+          { "object": "window", "property": "indexedDB", "message": "Only source/data/ touches storage (BUILD §1): go through a data port." },
+          { "object": "globalThis", "property": "localStorage", "message": "Only source/data/ touches storage (BUILD §1): go through a data port." },
+          { "object": "globalThis", "property": "sessionStorage", "message": "Only source/data/ touches storage (BUILD §1): go through a data port." },
+          { "object": "globalThis", "property": "indexedDB", "message": "Only source/data/ touches storage (BUILD §1): go through a data port." },
+          { "object": "self", "property": "localStorage", "message": "Only source/data/ touches storage (BUILD §1): go through a data port." },
+          { "object": "self", "property": "sessionStorage", "message": "Only source/data/ touches storage (BUILD §1): go through a data port." },
+          { "object": "self", "property": "indexedDB", "message": "Only source/data/ touches storage (BUILD §1): go through a data port." },
+          { "object": "navigator", "property": "storage", "message": "Only source/data/ touches storage (BUILD §1): go through a data port." },
+          { "object": "document", "property": "cookie", "message": "Only source/data/ touches storage (BUILD §1): go through a data port." }
+        ]
+      }
+    },
+    {
+      "files": ["source/data/**"],
+      "rules": {
+        "eslint/no-restricted-globals": "off",
+        "eslint/no-restricted-properties": "off"
+      }
+    },
+    {
       // node:test's describe and it return promises that the runner itself awaits (typescript-eslint's documented setting).
       "files": ["**/*.test.ts", "**/*.test.mts"],
       "rules": {

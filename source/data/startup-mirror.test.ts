@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { LOCAL_STORAGE_KEYS } from '../../contracts/canonical-identities.ts';
+import { isProfileId } from '../domain/profile-id.ts';
 import { encodeStartupMirror } from '../domain/startup-mirror.ts';
 import { readStartupMirror } from './startup-mirror.ts';
 
@@ -22,13 +23,15 @@ describe('reading the startup mirror from storage', () => {
   });
 
   it('decodes what it finds', () => {
+    const profile = 'prof_friend_mivq3k2a_0a1b2c3d';
+    assert.ok(isProfileId(profile));
     const stored = encodeStartupMirror({
       v: 1,
       theme: 'light',
       lang: 'en',
       scale: 1,
       presentation: 'gym',
-      profile: 'prof_friend_1765100000000_a1b2',
+      profile,
     });
     assert.equal(readStartupMirror(() => stored).status, 'read');
     assert.equal(readStartupMirror(() => null).status, 'absent');

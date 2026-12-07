@@ -8,6 +8,13 @@ import {
   encodeStartupMirror,
   type StartupMirror,
 } from './startup-mirror.ts';
+import { isProfileId, type ProfileId } from './profile-id.ts';
+
+/** A profile id for a test, checked as the app checks one. */
+function profileId(text: string): ProfileId {
+  if (!isProfileId(text)) throw new Error(`Not a profile id: ${text}`);
+  return text;
+}
 
 const MIRROR: StartupMirror = {
   v: STARTUP_MIRROR_FORMAT,
@@ -15,7 +22,7 @@ const MIRROR: StartupMirror = {
   lang: 'hi',
   scale: 1.375,
   presentation: 'simple',
-  profile: 'prof_maa_1765100000000_k3x9',
+  profile: profileId('prof_maa_miw2k7c0_3f9c2b1e'),
 };
 
 /** The mirror's JSON with one field replaced. */
@@ -66,6 +73,8 @@ describe('the startup mirror codec', () => {
       ['profile', 'maa'],
       ['profile', 'prof_'],
       ['profile', 'prof_has space'],
+      ['profile', 'prof_maa_1765100000000_k3x9'],
+      ['profile', 'prof_Maa_miw2k7c0_3f9c2b1e'],
       ['profile', 42],
     ];
     for (const [field, value] of bad) {

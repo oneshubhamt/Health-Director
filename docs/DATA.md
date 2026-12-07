@@ -62,8 +62,8 @@ type Fact     = { occ?: string; what?: string; other?: Text; amount?: Quantity;
 
 | Database | Stores | Holds |
 |---|---|---|
-| `health-director` (one per device) | `profiles`, `device` | The profile list, the active profile, the device id |
-| `health-director~<profile scope>` (one per person) | `records` | Records. Index: kind |
+| `swasthos` (one per device) | `profiles`, `device` | The profile list, the active profile, the device id |
+| `swasthos~<profile scope>` (one per person) | `records` | Records. Index: kind |
 | | `facts` | Facts. Indexes: day; kind and day; occurrence key |
 | | `settings` | One entry per setting |
 | | `meta` | The database format and this device's markers |
@@ -99,13 +99,13 @@ Deletion records and the to-send list themselves come with sync. Until then, dat
 
 ### localStorage, disposable and device-only
 
-| Use | Holds |
-|---|---|
-| **Startup mirror** | Theme, language, text scale, presentation and active profile, read by the early boot script ([BUILD §2](BUILD.md)) so the first paint has no flash. It is repaired from IndexedDB, and a test fails if it is ever read as the truth. |
-| **This device only** | Hints seen, permissions asked |
-| **Storage health** | When data was last saved here. If IndexedDB is later found empty while this says data existed, the app says plainly that the browser cleared it. Until backups exist ([PLAN §14](PLAN.md)), there is nothing to restore from, and plans written by family come back from the app itself. |
+| Use | Key | Holds |
+|---|---|---|
+| **Startup mirror** | `swasthos.startup-mirror` | Theme, language, text scale, presentation and active profile, read by the early boot script ([BUILD §2](BUILD.md)) so the first paint has no flash. It is repaired from IndexedDB, and a test fails if it is ever read as the truth. |
+| **This device only** | `swasthos.device-only` | Hints seen, permissions asked |
+| **Storage health** | `swasthos.storage-health` | When data was last saved here. If IndexedDB is later found empty while this says data existed, the app says plainly that the browser cleared it. Until backups exist ([PLAN §14](PLAN.md)), there is nothing to restore from, and plans written by family come back from the app itself. |
 
-**Every place data lives is listed once** in a registry, and a test fails on any store or key used without being listed.
+**Every place data lives is listed once** in a registry, and a test fails on any store or key used without being listed. The names are in `contracts/canonical-identities.ts`, which is the authority; every one begins with `swasthos` (owner, 7 Dec 2026).
 
 ## 3. Where everything lives
 

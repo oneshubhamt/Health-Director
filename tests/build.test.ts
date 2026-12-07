@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
+import { RUNTIME_DEPENDENCIES } from '../contracts/dependency-inventory.ts';
 import { PRODUCTION_LIMITS } from '../contracts/production-limits.ts';
 import { en } from '../source/ui/kit/words/en.ts';
 import { buildApp, buildBoot, validatePage } from '../tools/build-app.ts';
@@ -65,6 +66,16 @@ describe('the built app', () => {
     assert.throws(() => {
       validatePage(extraInline, boot);
     }, /only inline script/u);
+  });
+
+  it('ships only this repository\'s own code: no package reaches the page', () => {
+    assert.ok(first.inputs.includes('source/boot.ts') && first.inputs.includes('source/main.ts'));
+    const packages = first.inputs.filter((input) => input.includes('node_modules/'));
+    assert.deepEqual(packages, Object.keys(RUNTIME_DEPENDENCIES));
+    for (const input of first.inputs) {
+      assert.match(input, /^(?:source|contracts|content)\//u, `${input} is first-party app code`);
+      assert.doesNotMatch(input, /\.test\.ts$/u, `${input} is not a test`);
+    }
   });
 
   it('refuses to build anywhere but dist or .tmp', async () => {
