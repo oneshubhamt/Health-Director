@@ -76,6 +76,19 @@ type Fact     = { occ?: string; what?: string; other?: Text; amount?: Quantity;
 - **Creation:** a fresh database creates its stores, its `meta` and its default settings in the same upgrade transaction. Afterwards, a missing `meta` is corruption: start-up stops plainly rather than inventing replacements (Revision Director).
 - **Layout version vs. format numbers:** the IndexedDB layout version and each kind's format number are separate. The release string is provenance, never a compatibility gate.
 
+### Ready for the sync engine (Study Director's new design)
+
+Sync is later ([PLAN §14](PLAN.md)), but [Study Director's new engine](REFERENCES.md) expects some things in every app's stored data and write path. **Recommended, waiting for the owner's yes ([STATUS](STATUS.md), E):**
+
+1. **Each kind declares its sync shape** in the table of kinds: key, fingerprint, shard (`hash`, `month` or `single`), conflict rule (`laterWins` or `review`), whether it keeps tombstones, and `immediate` or `settle` sending. This is metadata only, unused until sync.
+2. **A change counter per device** (the change clock above becomes exactly this), raised once per committed save batch.
+3. **A version vector `rev: { [deviceId]: counter }` on every record and fact,** from format 1. It costs a few bytes, and avoids a format change on real data later. This is not the dropped Ayana machinery: there is no merging, change history or compaction now, only the stamp the engine needs.
+4. **The write path accepts observers that join its transaction** (the engine's `changes.record(tx, kind, key)`), so a to-send list can be added later without touching any command.
+5. **The storage-health marker becomes the engine's recovery marker:** data existed, the profile's library id, the device id, and the counter at the last good write.
+6. **The profile id doubles as the library id** that a person's second device adopts when it joins.
+
+Deletion records and the to-send list themselves come with sync. Until then, data lives on one device, so nothing can be missed.
+
 ### Data rules (from Study Director's data contracts)
 
 1. **Unknown is not empty.** A failed or incomplete read never authorises deleting, cleaning or reporting "nothing there".

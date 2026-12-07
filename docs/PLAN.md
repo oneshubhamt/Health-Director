@@ -307,8 +307,8 @@ None of these is lost; each is built when a real need appears.
 |---|---|
 | **Care presentation** | Phase 5: definitely |
 | Plans and results sent between phones | With Care: files first |
-| Sync between devices | Study Director's engine (`ts-exp`'s design: Drive as the meeting place, a shared base per device, three-way merge per item, "kept for review" instead of conflicts, one device running a live session at a time) |
-| Backups and safety-net snapshots | Study Director's engine: Device Folder and Drive as independent destinations; immutable, verified, content-addressed versions; retention; a protected safety version before every restore; encryption by password. A real backup replaces Copy backup / Restore. |
+| Sync between devices | Study Director's **new sync engine** (`Sync` branch, `docs/sync-design.md`): per-device change files overwritten in place, version vectors, a conflict rule per kind (`laterWins` for most of this app's kinds), month shards for facts. Health Director becomes its third consumer, after Study Director and Practice Director ([REFERENCES](REFERENCES.md)). |
+| Backups and safety-net snapshots | The same engine's repository: immutable, verified, content-addressed versions; retention set by this app (for example latest, daily for a week, weekly for a month); a protected safety version before every restore; Drive, the Device Folder, or an "on this device" location; encryption by password. A real backup replaces Copy backup / Restore. |
 | Reminders inside the app | Only if calendar events and alarms prove not enough |
 | Calendar views (week, month) | Calendar's library reconsidered when Care needs long-range planning |
 | The one-line reader (+ bar) | Only once the app is fully functional, if ever |

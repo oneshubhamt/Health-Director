@@ -53,6 +53,7 @@ Newest last. Reversals are marked.
 | 7 Dec 2026 | Interim targets from **EFSA**, plus values the owner supplies as the doctor. |
 | 7 Dec 2026 | Package 1.1 moves today's app into `legacy/` (owner: yes). |
 | 7 Dec 2026 | **Lessons from Study Director's `ts-exp` (its main line), Practice Desk, Revision Director and Ayana's tests** are adopted, as listed in [REFERENCES.md](REFERENCES.md): the pinned toolchain and per-environment compiler projects, executable `contracts/`, the early boot script, data rules (unknown is not empty, newer work never overwritten, derived only from complete inputs), strict-durability writes, the change clock, copy diagnostics, the five-step session procedure with evidence, and the test principles. Backups and sync, when built, follow Study Director's engine. |
+| 7 Dec 2026 | **Study Director's new backup and sync design** read (`Sync` branch `docs/sync-design.md`; the backlog's "Backup and sync review"; Practice Director's `SD` branch). Sync and backups, when built, follow it, with this app as the engine's third consumer. Making the data ready for it now (DATA §2) is recommended and waits for the owner (STATUS, E). |
 
 ### Open
 

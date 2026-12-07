@@ -15,6 +15,41 @@ All repositories are the owner's, at `https://github.com/oneshubhamt/<name>`. Cl
 | `main` | `3dc7787` | `docs/architecture.md`, `docs/areas/ui.md`, `docs/areas/data-and-storage.md`, `source/core/profiles.js`, `release.config.mjs` |
 | `ts-exp` | `5805e62` (1 Dec 2026) | `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/TYPESCRIPT.md`, `docs/DATA-CONTRACTS.md`, `docs/typescript/DECISIONS.md`, `docs/VERIFICATION.md`, `docs/BACKUP-ENGINE.md` (shape, engine rules, sync through Drive), `contracts/` (`format-ledger`, `performance-budgets`), the `build/` file list |
 
+**The new backup and sync design (read 7 Dec, after the owner pointed to it):**
+
+| Where | Read |
+|---|---|
+| `main` `docs/backlog.md` | "Backup and sync review" (owner, 3–4 Nov): Drive's slowness is round trips, not bytes (about six requests per upload, 1–4 s each on a phone). Options run from fewer requests, to one stream per device, to CRDTs. Owner's per-kind requirements. |
+| `Sync` branch, `e223012`, `docs/sync-design.md` | The full design: a generic engine shared with Practice Director |
+| Practice Director `SD` branch, `c327fff`, `docs/sd/SYNC_PLAN.md` | Its summary, and Practice Director's 17 needs from the engine |
+
+No file named `backup.md` exists in any branch of the owner's repositories that this session could reach.
+
+**The design in brief.** It splits the three jobs one mechanism does today:
+
+- **Sync:** each device overwrites its own small `sync/<device>.changes` file in place. It holds the current value of each record it changed recently, so sending is one request and checking is one listing. There are no turns, upload markers or refusals.
+- **Backup and Version History:** today's immutable, verified, content-addressed repository. Each manifest records the vector it covers. Retention is configuration, and a device deletes only files it wrote.
+- **Large files:** fixed 2 MiB content-addressed pieces that resume across reloads. Each file kind sets whether it is fetched at once or only when opened.
+
+**The engine is generic.** An app gives it a **table of kinds**. Each kind declares:
+
+- its key, codec and fingerprint;
+- its shard: by hash, by month, or single;
+- its conflict rule: `laterWins`, `review`, or a function;
+- whether it keeps deletion records (tombstones);
+- whether changes go at once or after edits settle.
+
+**How changes are tracked:**
+
+- **Change tracking** uses a change counter per device and a small version vector on every record (`{device: counter}`). These detect exactly when both sides changed a record; clocks never decide.
+- **A deletion** is a tombstone record that travels.
+- **Every save writes its change to a to-send list in the same database transaction.** The app owns the database; the engine joins the app's transaction through a storage port.
+- **A recovery marker in `localStorage`** (data existed, library id, device id, counters) means an emptied database never uploads its empty state, and pulls everything back.
+
+**Migration** is a clean cut: export one backup file, import it as the first version.
+
+**What it means for Health Director.** This app would be a third consumer of the engine, like Practice Director: mostly `laterWins` kinds, facts sharded by month, settings per item, with no session or note-merge modules. Some of its shape must be built into stored data from the start, or added later as a format change on real data ([DATA §2](DATA.md), "Ready for the sync engine").
+
 **Architecture in brief:**
 
 - A host composes private modules through narrow capability ports.

@@ -22,6 +22,8 @@ Kept by each session, at its end. Newest note first. The plan is in [PLAN.md](PL
 | C | Move today's app into `legacy/` in package 1.1 | **Yes** |
 | D | Mother's and sister's content | Given when needed (phase 2) |
 
+| E | **Sync readiness** ([DATA §2](DATA.md), "Ready for the sync engine"): per-kind sync declarations, a per-device change counter, a version vector on every record from format 1, write-path observers, the recovery marker | **Recommended; waiting for a yes** (needed by package 1.2, not 1.1) |
+
 Nothing blocks package 1.1.
 
 ## 1. Phases
