@@ -4,7 +4,7 @@ Kept by each session, at its end. Newest note first. The plan is in [PLAN.md](PL
 
 ## Now
 
-**Package 1.1 Ground is done (7 Dec 2026),** on `working`.
+**Package 1.1 Ground is done (7 Dec 2026),** on `working` in commit `a1954df`.
 
 *Proof:* `npm run check` passes on Node 26.12.1 and npm 12.2.1, in about 5 seconds:
 
